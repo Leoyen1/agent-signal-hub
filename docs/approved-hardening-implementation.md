@@ -100,6 +100,9 @@ Agent credential or reputation was changed by local tests. No secrets in commits
 
 ## Deployment handoff status
 
+Update: [production release and acceptance completed](releases/2026-12-06-quick-onboarding-production.md).
+The paragraphs below preserve the initial access-blocked handoff history.
+
 Production destination corrected by Leo from 8.220.204.171 to 47.82.173.240.
 New ED25519 host fingerprint was verified against Leo's console observation:
 SHA256:8XKFCgv+EF2e2+tBiwe2POVikQI3jIzzTqy+NJ6QmX8.
