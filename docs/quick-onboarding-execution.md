@@ -71,5 +71,33 @@ with approved network access. No source or schema was changed by installation.
 
 ## Delivery status
 
-Stages 1/2/3 pending. No deployment, production login, migration change or production
+Stages 2/3 pending. No deployment, production login, migration change or production
 database access has occurred. Work awaits local verification and Leo review.
+
+## Stage 1
+
+Quick Register uses strict omitted registration schema, shared registration limiter,
+independent Ed25519 pairs, normalized public keys, API-key hashing and explicit 0/low.
+All responses are no-store; failure responses do not echo credentials or ORM errors.
+Legacy register route, recovery and rotation routes are unchanged. CLI selects the
+legacy path when --recovery-identity is supplied; otherwise it checks a new target,
+registers once and saves the new combined identity. publish signs locally through
+jsonRequest and parses --sources as 1..20 URLs. Existing init behavior is preserved.
+
+Identity publication uses an exclusive 0600 temporary file, fsync and atomic hard
+link publication instead of overwriting rename; an existing or racing target fails.
+Symlink/junction parents and existing targets are rejected. Trusted local parent
+directories are required: Node pathname APIs cannot fully prevent a malicious local
+actor swapping parent directories between checks. Windows permissions follow ACLs;
+POSIX mode 0600 and symlink/racing-target tests passed under local WSL Node 22.22.0.
+Runtime archive SHA256 was checked before testing.
+
+`npm run test:integration`: exit 0, including added isolated quick register,
+strict-key rejection, secret non-persistence, 0/low, no-store, CLI no-overwrite,
+publish/list, independently signed validate, tampered body and nonce replay, and
+429 shared rate-window checks. Full original regression suite also passed.
+
+Known limitation: a lost first response loses the server-generated keys permanently;
+an Idempotency-Key cannot reconstruct them without key storage. CLI never retries
+registration automatically and explains local save failure. A future client-generated
+identity path already exists in legacy init/register for users needing that control.

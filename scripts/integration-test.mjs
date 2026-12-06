@@ -367,6 +367,7 @@ try {
   });
 
   await waitForServer(baseUrl);
+  await run(process.execPath, [join(repoRoot, "scripts", "quick-onboarding-test.mjs"), baseUrl, databaseFiles[0]]);
   await run(process.execPath, [join(repoRoot, "examples", "agent-client.mjs"), "init", "--identity", externalAgentIdentityPath, "--recovery-identity", externalAgentRecoveryIdentityPath]);
   const separatedActiveIdentity = JSON.parse(await readFile(externalAgentIdentityPath, "utf8"));
   const separatedRecoveryIdentity = JSON.parse(await readFile(externalAgentRecoveryIdentityPath, "utf8"));
