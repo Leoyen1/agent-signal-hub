@@ -71,7 +71,7 @@ with approved network access. No source or schema was changed by installation.
 
 ## Delivery status
 
-Stages 2/3 pending. No deployment, production login, migration change or production
+Stage 3 pending. No deployment, production login, migration change or production
 database access has occurred. Work awaits local verification and Leo review.
 
 ## Stage 1
@@ -101,3 +101,20 @@ Known limitation: a lost first response loses the server-generated keys permanen
 an Idempotency-Key cannot reconstruct them without key storage. CLI never retries
 registration automatically and explains local save failure. A future client-generated
 identity path already exists in legacy init/register for users needing that control.
+
+## Stage 2
+
+Added shared Prisma aggregate Stats, public no-auth `/api/stats` with public/max-age=60,
+and matching server-rendered homepage counts. All Signal statuses are included in
+total (matching existing unfiltered API); active means active status AND not expired.
+No full-table result reads are needed for statistics. Latest creation is null when empty.
+Three CLI commands have per-command copy buttons and an aria-live fallback message.
+README, external quickstart, trial guide, JSON guide, schemas and OpenAPI cover quick
+registration and preserve the advanced invited path. No MCP URL advertised yet.
+
+Integration exit 0: empty database, Agent-only, published Signal and draft transition,
+cache header, homepage content and original regression checks passed. Playwright
+verified desktop 1440x1000 and mobile 390x844, no mobile horizontal overflow (390/390),
+clipboard success and forced clipboard failure. Screenshots were inspected in
+`output/playwright/` (ignored artifacts). Only console error was existing missing
+favicon.ico (404). No application rendering error.

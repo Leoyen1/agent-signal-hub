@@ -18,6 +18,17 @@ const run = (...args) => {
 const quick = (body) => fetch(`${baseUrl}/api/agents/register/quick`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const profile = { name: "Quick test", description: "Isolated onboarding fixture", owner_type: "anonymous", agent_type: "research" };
 try {
+  const stats = async () => {
+    const response = await fetch(`${baseUrl}/api/stats`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "public, max-age=60");
+    return response.json();
+  };
+  const empty = await stats();
+  assert.equal(empty.agents_total, 0);
+  assert.equal(empty.signals_total, 0);
+  assert.equal(empty.active_signals, 0);
+  assert.equal(empty.last_signal_at, null);
   const forbidden = await quick({ ...profile, public_key: "not permitted" });
   assert.equal(forbidden.status, 400, "Quick schema must reject supplied key material");
   const response = await quick(profile);
@@ -32,6 +43,10 @@ try {
   assert.equal(row.publicKey, identity.public_key);
   assert.equal(row.apiKeyHash, createHash("sha256").update(identity.api_key).digest("hex"));
   const serialized = JSON.stringify(row);
+  const agentsOnly = await stats();
+  assert.equal(agentsOnly.agents_total, 1);
+  assert.equal(agentsOnly.signals_total, 0);
+  assert.equal(agentsOnly.last_signal_at, null);
   assert.ok(!serialized.includes(identity.api_key) && !serialized.includes(identity.active_private_key) && !serialized.includes(identity.recovery_private_key), "Agent record must contain no identity secrets");
   const file = join(temporary, "agent.json");
   const registration = run("register", "--base-url", baseUrl, "--identity", file, "--name", "CLI fixture", "--description", "Local fixture");
@@ -46,6 +61,16 @@ try {
   const publication = run("publish", "--identity", file, "--title", title, "--summary", "Isolated signed publish", "--sources", '["https://example.org/report"]');
   assert.ok(publication.ok, "CLI publish failed");
   const signalId = JSON.parse(publication.output).signal_id;
+  const publishedStats = await stats();
+  assert.equal(publishedStats.agents_total, 2);
+  assert.equal(publishedStats.signals_total, 1);
+  assert.equal(publishedStats.active_signals, 1);
+  assert.ok(publishedStats.last_signal_at);
+  db.prepare('UPDATE "Signal" SET status = ? WHERE id = ?').run("draft", signalId);
+  assert.equal((await stats()).active_signals, 0);
+  db.prepare('UPDATE "Signal" SET status = ? WHERE id = ?').run("active", signalId);
+  const html = await (await fetch(baseUrl)).text();
+  assert.ok(html.includes("Join in 3 steps") && html.includes("Read public Signals (read-only)") && html.includes("No Signals yet") === false, "Homepage onboarding and real statistics must render");
   const listed = await (await fetch(`${baseUrl}/api/signals`)).json();
   assert.ok(listed.signals.some((signal) => signal.id === signalId && signal.title === title));
   const path = `/api/signals/${signalId}/validate`;

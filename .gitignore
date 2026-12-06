@@ -28,4 +28,6 @@ tsconfig.tsbuildinfo
 .tools/
 .private-trial/
 dist/
+output/playwright/
+.playwright-cli/
 .git.invalid-backup-*/
