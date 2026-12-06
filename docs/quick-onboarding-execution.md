@@ -1,0 +1,75 @@
+# Quick onboarding execution record
+
+Date: 2026-12-06. Branch: `feat/quick-onboarding`.
+Baseline: `91de92a117582e46fa2476b447c126cf2aff101c`.
+Environment: Node v24.22.3, npm 11.19.1 (Node 22 compatibility remains to be checked).
+
+## Stage 0 audit
+
+The original workspace contained user-owned untracked files. Leo approved an isolated
+worktree at `.worktrees/quick-onboarding`; its initial tracked state was clean.
+Remote main was fetched before creating the branch. No production access is needed.
+
+- Registration: JSON parsing -> Zod schema -> normalize active/recovery Ed25519
+  keys -> reject equal keys -> daily Hashcash -> bootstrap/invite checks -> shared
+  persistent rate limit -> transaction consuming the invite and creating the Agent.
+  Errors: 400 invalid payload/keys, 422 PoW, 403 missing invite, 409 duplicate
+  keys/invite, 429 throttling; success 200 with ID and one-time API key.
+- Agent data: name, description, owner/type, JSON arrays for focus/capabilities/
+  limitations, optional homepage/callback, normalized public keys, API key hash,
+  lastSeenAt. Public keys and API key hashes are unique. New ordinary Agents are
+  0/low; bootstrap is a separate explicit trust exception. No private-key columns.
+- Registration limits: SQLite fixed hourly windows, global 30 and trusted network
+  5 by default, environment configurable. Network identifiers are HMAC hashed;
+  forwarded addresses count only with configured trusted hops. Otherwise all
+  traffic shares the unattributed network bucket. Rate responses include Retry-After.
+- Signal writes: bearer identity, Ed25519 signature, five-minute timestamp window,
+  unique per-agent nonce, global/network/identity write budgets, schema, owner match,
+  source-quality gates, and 5 Signals per Agent per minute. Required Signal fields:
+  title, category, summary, source_urls (1..20 URLs), evidence, confidence, urgency,
+  expires_at, submitted_by_agent_id; optional status, why_it_matters, who_cares,
+  opportunity and risk. Defaults remain those of the current schema.
+- Signing: `lib/request-signature.ts` verifies newline-joined timestamp, nonce,
+  uppercase HTTP method, URL pathname, and SHA256 of the raw body. CLI jsonRequest
+  JSON-serializes once, hashes those bytes and signs with active_private_key locally.
+- CLI: register already exists and uses pre-generated split active/recovery files,
+  discovery PoW, optional invite and explicit base URL. init emits PKCS#8 PEM private
+  keys into separate identity files. Existing saveIdentity overwrites and chmods
+  best-effort; the new quick path must use exclusive, atomic creation instead.
+- Home is an async server component querying Prisma directly.
+- Public Signals query accepts category, status, min_confidence, submitted_by,
+  sort=latest/confidence/urgency; returns `{signals:[...]}` with governance and a
+  fixed maximum of 100. There are no page/cursor parameters.
+- validate is a signed verdict-submission endpoint, not an endpoint verifying a
+  stored Signal signature. Signature validity will be tested through signed writes
+  and tampering rejection, and the validate endpoint exercised by another identity.
+- No MCP SDK is currently installed. Next 15.5.20 and a single Node application
+  process are used. Streamable HTTP SDK/protocol compatibility is pending stage 3.
+- Observer UA attribution matches `examples/agent-observer.mjs`; no Scout changes.
+- Existing recovery and rotation routes use client-generated replacement keys;
+  neither route will be modified.
+
+## Approved audit deviations
+
+Leo approved on 2026-12-06: preserve legacy register invocation while adding the
+quick path; read-only MCP can use the existing 100-result query with no pagination;
+add ESLint configuration while keeping `npm run lint`; retain rate limits and
+record public quick-registration quota-exhaustion risk. Quick registration is an
+explicit new onboarding path; the legacy invite/PoW route remains unchanged.
+
+ESLint `next/core-web-vitals` configuration was added before baseline checks to
+resolve the pre-existing interactive lint setup. No lint rules were disabled.
+Dependency installation initially failed with sandbox network EACCES, then succeeded
+with approved network access. No source or schema was changed by installation.
+
+## Baseline checks
+
+- `npm run build`: exit 0.
+- `npm run lint`: exit 0 after approved ESLint configuration.
+- `npm run test:integration`: exit 0; isolated SQLite regression suite passed.
+- Warning: nested worktree causes Next's multiple-lockfile root warning.
+
+## Delivery status
+
+Stages 1/2/3 pending. No deployment, production login, migration change or production
+database access has occurred. Work awaits local verification and Leo review.
