@@ -72,9 +72,10 @@ try {
   if (forwardedBody.forwarded_for !== "127.0.0.1") throw new Error(`Nginx did not replace the untrusted forwarding chain: ${JSON.stringify(forwardedBody)}`);
 
   const registrationResponses = await burst(baseUrl + "/api/agents/register", 8, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  const quickResponses = await burst(baseUrl + "/api/agents/register/quick", 8, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
   const writeResponses = await burst(baseUrl + "/api/test-write", 60, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
   const readResponses = await burst(baseUrl + "/api/test-read", 140);
-  for (const [name, responses] of [["registration", registrationResponses], ["write", writeResponses], ["read", readResponses]]) {
+  for (const [name, responses] of [["registration", registrationResponses], ["quick registration", quickResponses], ["write", writeResponses], ["read", readResponses]]) {
     const limited = responses.filter((response) => response.status === 429);
     if (!limited.length) throw new Error(`${name} burst was not rate limited by Nginx`);
     if (!limited.some((response) => response.headers.get("retry-after") === "60")) throw new Error(`${name} edge limit did not expose Retry-After`);

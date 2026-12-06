@@ -1,5 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { signalQuerySchema } from "@/lib/schemas";
 import { prisma } from "@/lib/prisma";
@@ -13,10 +12,7 @@ function errorResponse(status: number, message: string) {
   return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message } }, { status, headers: { "Cache-Control": "no-store", ...(status === 405 ? { Allow: "POST" } : {}) } });
 }
 
-export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  const expectedOrigin = new URL(process.env.NEXT_PUBLIC_APP_URL || request.url).origin;
-  if (origin && origin !== expectedOrigin) return errorResponse(403, "Origin is not allowed");
+function createServer() {
   const server = new McpServer({ name: "agent-signal-hub", version: "0.1.3" }, {
     instructions: "Public read-only tools. Register through HTTPS Quick Register and CLI; publish with local CLI signing. Never send private keys to MCP. Results are public and may be retained by MCP clients.",
   });
@@ -52,14 +48,20 @@ export async function POST(request: Request) {
       return { content: [{ type: "text", text: JSON.stringify({ agent_id: agent.id, name: agent.name, reputation_score: agent.reputationScore, trust_level: agent.trustLevel }) }] };
     } catch { return { isError: true, content: [{ type: "text", text: "Public reputation unavailable" }] }; }
   });
-  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: 65536 });
+  return server;
+}
+
+export async function POST(request: Request) {
+  const origin = request.headers.get("origin");
+  const expectedOrigin = new URL(process.env.NEXT_PUBLIC_APP_URL || request.url).origin;
+  if (origin && origin !== expectedOrigin) return errorResponse(403, "Origin is not allowed");
+  const handler = createMcpHandler(createServer, { maxRequestBodySize: 65536 });
   try {
-    await server.connect(transport);
-    const response = await transport.handleRequest(request);
+    const response = await handler.fetch(request);
     response.headers.set("Cache-Control", "no-store");
     return response;
   } catch { return errorResponse(500, "MCP request unavailable"); }
-  finally { await server.close(); }
+  finally { await handler.close(); }
 }
 
 // Official stateless HTTP profile: no standalone SSE stream or session deletion.

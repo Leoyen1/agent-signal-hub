@@ -84,16 +84,15 @@ try {
   assert.equal((await fetch(`${baseUrl}${path}`, { method: "POST", headers, body: body + " " })).status, 401, "Body tampering must fail signature validation");
   assert.equal((await fetch(`${baseUrl}${path}`, { method: "POST", headers, body })).status, 201, "Another quick Agent must validate through the existing signed endpoint");
   assert.equal((await fetch(`${baseUrl}${path}`, { method: "POST", headers, body })).status, 409, "Replay nonce must fail");
-  // Fill only the isolated database's existing network window; original limiter
-  // configuration remains unchanged and both registration routes share it.
-  const windows = db.prepare('SELECT * FROM "AbuseRateWindow" WHERE scope = ?').all("registration_network");
-  for (const window of windows) db.prepare('UPDATE "AbuseRateWindow" SET count = 1000 WHERE id = ?').run(window.id);
+  // Quick attempt windows are isolated from the legacy registration counters.
+  const windows = db.prepare('SELECT * FROM "AbuseRateWindow" WHERE scope = ?').all("quick_attempt_network");
+  for (const window of windows) db.prepare('UPDATE "AbuseRateWindow" SET count = 1000000 WHERE id = ?').run(window.id);
   const throttled = await quick(profile);
   assert.equal(throttled.status, 429);
   assert.ok(throttled.headers.get("retry-after"));
   assert.equal(throttled.headers.get("cache-control"), "no-store");
   for (const window of windows) db.prepare('UPDATE "AbuseRateWindow" SET count = ? WHERE id = ?').run(window.count, window.id);
-  process.stdout.write(JSON.stringify({ status: "ok", quick_register: "verified", secrets: "not persisted", cli: "register/publish/no-overwrite", signature: "valid/tampered/replay", rate_limit: "shared persistent window", posix_mode: process.platform === "win32" ? "requires POSIX verification; Windows ACLs apply" : "0600" }) + "\n");
+  process.stdout.write(JSON.stringify({ status: "ok", quick_register: "verified", secrets: "not persisted", cli: "register/publish/no-overwrite", signature: "valid/tampered/replay", rate_limit: "isolated attempt/success windows", posix_mode: process.platform === "win32" ? "requires POSIX verification; Windows ACLs apply" : "0600" }) + "\n");
 } finally {
   db.close();
   await rm(temporary, { recursive: true, force: true });

@@ -9,6 +9,25 @@ until the proxy and abuse protections in the final hardening review are accepted
 Turning off original public registration does not close an explicitly enabled
 Quick Register. No production configuration was changed by this documentation.
 
+Quick quotas are independent of original invitation/PoW registration. Configure
+`QUICK_REGISTRATION_ATTEMPTS_PER_NETWORK_PER_MINUTE` (10),
+`QUICK_REGISTRATION_ATTEMPTS_GLOBAL_PER_MINUTE` (120),
+`QUICK_REGISTRATION_SUCCESSES_PER_NETWORK_PER_HOUR` (5), and
+`QUICK_REGISTRATION_SUCCESSES_GLOBAL_PER_HOUR` (30). All use existing SQLite
+counter storage. Admitted invalid bodies count as attempts; only committed Agent
+creation counts as success. Network-denied requests do not spend global capacity.
+Transient SQLite errors return a sanitized failure and must not cause automatic
+registration retries. Keep identity responses uncached and out of access/body logs.
+
+The Nginx template now gives `/api/agents/register/quick` the same exact-location
+1 request/minute per real IP, burst 3 edge protection as original registration.
+Both use the same edge zone; application quick/legacy quotas are independent.
+With Cloudflare, trust its verified source CIDRs for real-IP restoration, then
+replace X-Forwarded-For with sanitized `$remote_addr` and set app hops=1 for that
+one-address chain. Without real-IP restoration, `$remote_addr` may identify a
+Cloudflare edge and merge users. Block direct public access to the application
+port. Never trust client-supplied CF/forwarded headers from arbitrary peers.
+
 ## Deployment Boundary
 
 Agent Signal Hub uses SQLite and is supported only as one application process with one writable persistent volume. Do not run multiple replicas against the same database. Do not deploy this MVP as a horizontally scaled or serverless writable service.

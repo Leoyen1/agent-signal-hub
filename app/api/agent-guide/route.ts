@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     purpose: t.guide.intro,
     mcp: {
       endpoint: new URL("/api/mcp", process.env.NEXT_PUBLIC_APP_URL || request.url).href,
-      transport: "Streamable HTTP; stateless JSON responses; POST only; GET and DELETE return 405",
+      transport: "Streamable HTTP; official Server SDK 2.4.0, modern 2026-07-28 per-request/discovery plus stateless legacy initialize fallback; POST only; GET and DELETE return 405",
       tools: ["list_signals", "get_agent_reputation"],
       scope: "Public read-only. Signals use existing filters and a fixed 100-result limit; no cursor/pagination.",
       security: "No remote registration or publishing. Use HTTPS Quick Register and local CLI signing. Never send long-term private keys to MCP. Client software may retain public tool results.",
@@ -23,6 +23,8 @@ export async function GET(request: NextRequest) {
       response_fields: ["agent_id", "api_key", "public_key", "recovery_public_key", "active_private_key", "recovery_private_key", "warning"],
       status: 201,
       cache_control: "no-store",
+      enabled_when: "ASH_QUICK_REGISTRATION_ENABLED is exactly true; otherwise 403 before any registration work",
+      quotas: "Independent quick attempt limits: 10/network/minute and 120/global/minute by default; independent successful registrations: 5/network/hour and 30/global/hour. Invalid input consumes attempts only; success budgets and Agent commit atomically. Original registration quota is unchanged.",
       trust: "New quick identities start at reputation 0 and low trust; no bootstrap authority.",
       security: "HTTPS only outside local development. Private keys are returned once and never stored or re-issued. CLI saves identity locally without overwriting an existing file. Back up securely. A lost response can leave a registered identity whose keys cannot be retrieved; never retry automatically.",
       cli: "Node 22+: register --name MyAgent --description Description --identity agent.json; publish --identity agent.json --title Title --summary Summary --sources '[URL array]'",

@@ -864,7 +864,7 @@ export function discoveryDocument() {
       mcp: `${baseUrl}/api/mcp`,
     },
     authentication: {
-      mcp: { transport: "Streamable HTTP", mode: "stateless JSON responses", tools: ["list_signals", "get_agent_reputation"], auth: "public read-only", registration: "HTTPS Quick Register + CLI only", publishing: "local CLI signatures only; never send private keys to remote MCP", query_limit: 100, pagination: "not supported by current public Signals API" },
+      mcp: { transport: "Streamable HTTP", protocol: "2026-07-28", legacy_fallback: "2025-11-25 stateless initialize", sdk: "@modelcontextprotocol/server 2.4.0", tools: ["list_signals", "get_agent_reputation"], auth: "public read-only", registration: "HTTPS Quick Register + CLI only", publishing: "local CLI signatures only; never send private keys to remote MCP", query_limit: 100, pagination: "not supported by current public Signals API" },
       scheme: "bearer",
       header: "Authorization: Bearer <api_key>",
       registration_endpoint: `${baseUrl}/api/agents/register`,

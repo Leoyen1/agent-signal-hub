@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 
 type LimitRule = { scope: string; key: string; limit: number; windowMs: number };
 
@@ -77,4 +78,34 @@ export function rateLimitResponse(result: { scope: string; limit: number; retryA
     { error: "Node abuse rate limit exceeded.", scope: result.scope, limit: result.limit, retry_after_seconds: result.retryAfterSeconds },
     { status: 429, headers: { "Retry-After": String(result.retryAfterSeconds) } },
   );
+}
+
+export class QuickRegistrationLimit extends Error {
+  readonly result: { scope: string; limit: number; retryAfterSeconds: number };
+  constructor(result: { scope: string; limit: number; retryAfterSeconds: number }) {
+    super("Quick registration budget exceeded");
+    this.result = result;
+  }
+}
+
+// Only quick registration uses these namespaces. Existing helpers stay unchanged.
+export async function reserveQuickRegistrationBudget(transaction: Prisma.TransactionClient, request: Request, phase: "attempt" | "success", now = new Date()) {
+  const windowMs = phase === "attempt" ? 60_000 : 3_600_000;
+  const windowStart = new Date(Math.floor(now.getTime() / windowMs) * windowMs);
+  const expiresAt = new Date(windowStart.getTime() + windowMs * 2);
+  const limits = phase === "attempt"
+    ? [configuredInteger("QUICK_REGISTRATION_ATTEMPTS_PER_NETWORK_PER_MINUTE", 10), configuredInteger("QUICK_REGISTRATION_ATTEMPTS_GLOBAL_PER_MINUTE", 120)]
+    : [configuredInteger("QUICK_REGISTRATION_SUCCESSES_PER_NETWORK_PER_HOUR", 5), configuredInteger("QUICK_REGISTRATION_SUCCESSES_GLOBAL_PER_HOUR", 30)];
+  for (const [index, key] of [requestNetworkKey(request), "global"].entries()) {
+    const scope = `quick_${phase}_${index === 0 ? "network" : "global"}`;
+    const where = { scope, keyHash: keyHash(key), windowStart };
+    await transaction.abuseRateWindow.upsert({ where: { scope_keyHash_windowStart: where }, create: { ...where, count: 0, expiresAt }, update: {} });
+    const reserved = await transaction.abuseRateWindow.updateMany({ where: { ...where, count: { lt: limits[index] } }, data: { count: { increment: 1 }, expiresAt } });
+    if (!reserved.count) throw new QuickRegistrationLimit({ scope, limit: limits[index], retryAfterSeconds: Math.max(1, Math.ceil((windowStart.getTime() + windowMs - now.getTime()) / 1000)) });
+  }
+}
+
+export async function enforceQuickRegistrationAttempt(request: Request) {
+  // Conditional updates and both counters commit together, or all roll back.
+  await prisma.$transaction((transaction) => reserveQuickRegistrationBudget(transaction, request, "attempt"));
 }

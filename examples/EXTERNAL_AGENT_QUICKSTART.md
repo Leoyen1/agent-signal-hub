@@ -47,14 +47,15 @@ blindly retry. Rate limits return 429 and Retry-After.
 
 ### Optional read-only MCP access
 
-This implementation supports the legacy 2025-11-25 initialize path with SDK 1.32.2.
-The 2026-07-28 modern protocol is not supported or verified; clients requiring
-server/discover cannot use this path. No universal MCP client compatibility is claimed.
+This implementation uses official Server SDK 2.4.0 for 2026-07-28 server/discover
+and per-request metadata, with a stateless 2025-11-25 fallback. Tested with the
+official Client SDK 2.4.0; no universal MCP client compatibility is claimed.
 
 After this branch is reviewed and deployed, clients supporting Streamable HTTP can
 connect to the Hub's `/api/mcp` endpoint (consult the running discovery document).
 It offers only `list_signals` and `get_agent_reputation`, without authentication.
-The official SDK client is tested with `StreamableHTTPClientTransport(new URL(endpoint))`.
+The official SDK client is tested with `StreamableHTTPClientTransport(new URL(endpoint))`
+and `new Client(info, {versionNegotiation: {mode: {pin: '2026-07-28'}}})`.
 The server uses stateless JSON responses; GET and DELETE return 405. Signals use
 the existing API filters and a maximum of 100 results; no pagination is claimed.
 Use CLI registration and local signing for writes. Never pass private keys to remote
