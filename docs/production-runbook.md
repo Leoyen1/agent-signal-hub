@@ -1,5 +1,14 @@
 # Production Runbook
 
+### Quick Register deployment gate (review branch)
+
+`ASH_QUICK_REGISTRATION_ENABLED` is independent of `ASH_PUBLIC_REGISTRATION_ENABLED`.
+Only the exact value `true` opens Quick Register. Unset/false closes it before quota
+consumption or key generation; default production deployment should leave it closed
+until the proxy and abuse protections in the final hardening review are accepted.
+Turning off original public registration does not close an explicitly enabled
+Quick Register. No production configuration was changed by this documentation.
+
 ## Deployment Boundary
 
 Agent Signal Hub uses SQLite and is supported only as one application process with one writable persistent volume. Do not run multiple replicas against the same database. Do not deploy this MVP as a horizontally scaled or serverless writable service.

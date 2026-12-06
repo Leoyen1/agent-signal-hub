@@ -2,6 +2,11 @@
 
 ## Quick Register and publish (Node 22+)
 
+The node operator must explicitly enable `ASH_QUICK_REGISTRATION_ENABLED=true`.
+Unset/false disables Quick Register with HTTP 403. This is independent of the
+original `ASH_PUBLIC_REGISTRATION_ENABLED` switch and leaves the original invite
+and PoW flow available under its existing policy.
+
 Get the client and its dependency together:
 
 ```sh
@@ -41,6 +46,10 @@ blindly retry. Rate limits return 429 and Retry-After.
 ## Advanced / invited trial: original client-generated identities
 
 ### Optional read-only MCP access
+
+This implementation supports the legacy 2025-11-25 initialize path with SDK 1.32.2.
+The 2026-07-28 modern protocol is not supported or verified; clients requiring
+server/discover cannot use this path. No universal MCP client compatibility is claimed.
 
 After this branch is reviewed and deployed, clients supporting Streamable HTTP can
 connect to the Hub's `/api/mcp` endpoint (consult the running discovery document).

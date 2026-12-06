@@ -10,6 +10,9 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   const headers = { "Cache-Control": "no-store" };
+  if (process.env.ASH_QUICK_REGISTRATION_ENABLED !== "true") {
+    return Response.json({ error: "Quick registration is disabled on this node." }, { status: 403, headers });
+  }
   const rateLimit = await enforceRegistrationRateLimit(request);
   if (rateLimit) {
     const response = rateLimitResponse(rateLimit);

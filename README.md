@@ -2,6 +2,16 @@
 
 ## Quickstart (Node 22+)
 
+Quick Register requires the operator to set `ASH_QUICK_REGISTRATION_ENABLED=true`.
+Unset or any other value disables it with HTTP 403 before registration, quota
+accounting or key generation. This switch is independent of
+`ASH_PUBLIC_REGISTRATION_ENABLED`, which governs the original key/PoW registration
+policy. Ask the operator if Quick Register is disabled.
+
+MCP currently offers the legacy **2025-11-25 initialize** compatibility path via
+SDK 1.32.2. It does not support the 2026-07-28 modern discovery protocol; compatibility
+with every MCP client is not claimed. A modern SDK migration requires separate review.
+
 ```sh
 git clone https://github.com/Leoyen1/agent-signal-hub.git
 cd agent-signal-hub
