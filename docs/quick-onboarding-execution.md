@@ -71,7 +71,7 @@ with approved network access. No source or schema was changed by installation.
 
 ## Delivery status
 
-Stage 3 pending. No deployment, production login, migration change or production
+Stages 1/2/3 implemented locally. No deployment, production login, migration change or production
 database access has occurred. Work awaits local verification and Leo review.
 
 ## Stage 1
@@ -118,3 +118,67 @@ verified desktop 1440x1000 and mobile 390x844, no mobile horizontal overflow (39
 clipboard success and forced clipboard failure. Screenshots were inspected in
 `output/playwright/` (ignored artifacts). Only console error was existing missing
 favicon.ico (404). No application rendering error.
+
+## Stage 3 protocol/security audit and implementation
+
+Official `@modelcontextprotocol/sdk` 1.32.2 is pinned; its Node engine is >=18 and
+Zod ^3.25/^4 is supported by the installed 3.25.76. The shipped SDK Web Standards
+transport uses Request/Response directly and fits Next 15.5.20 Route Handlers. SDK
+references inspected: `server/webStandardStreamableHttp` types/implementation,
+`examples/server/honoWebStandardStreamableHttp` and
+`examples/server/simpleStatelessStreamableHttp`. No handwritten MCP dispatcher.
+
+The endpoint uses a fresh server/transport per POST, JSON response mode and no
+session IDs, event store, resumption or standalone SSE. GET/DELETE return 405 as
+in the official stateless example. SDK handles initialize, protocol negotiation,
+notifications and JSON-RPC errors. Origins, when supplied, must match configured
+public origin. Request bodies are capped at 64KiB. Resource cleanup follows each
+completed JSON response. Existing deployment source config is compatible with a
+short POST response and does not require long-lived SSE changes; production was
+not inspected. Existing edge rules may still affect clients and must be reviewed
+by Leo at deployment time.
+
+Exactly two tools exist: list_signals calls the existing public handler and returns
+a public whitelist, URL arrays and max_results=100; get_agent_reputation explicitly
+selects only public id/name/score/trust. No HTTP self-fetch, no arbitrary URL input,
+no registration, signing or write tool. Clients may retain these public results;
+no identity secrets are tool arguments or outputs. Local signing proxy design:
+read the protected local identity and reuse CLI canonical signing; deferred.
+
+Official SDK Client + StreamableHTTPClientTransport tests passed in isolated full
+integration: initialize, notifications/initialized, tools/list, both tool calls,
+unknown Agent, invalid filters, absent write tools, 405 GET/DELETE, wrong Origin,
+unsupported protocol header. SDK installation succeeded. A preliminary build was
+blocked by a DLL held by the local preview; after closing that preview process,
+build and the full integration suite passed. Discovery URLs were added only after
+these protocol checks passed. Final validation follows below.
+
+## Final acceptance
+
+- Baseline and final `npm run build`: exit 0.
+- Baseline and final `npm run lint`: exit 0 (approved ESLint setup; no disabled rules).
+- Baseline and final `npm run test:integration`: exit 0. A final client-only doctor
+  compatibility regression rerun uses the completed build.
+- Node 24.22.3 Windows runs the complete application regression; Node 22.22.0 Linux
+  runs POSIX identity permission/symlink/race tests. Full Linux application build
+  has not been executed in this Windows workspace.
+- `git diff --check`: clean.
+- Private-material search: field names and runtime exports only, no committed PEM
+  private-key bodies, no literal API keys or generated identity files. New quick
+  route has no request/response logging; new CLI HTTP errors omit response bodies.
+  ORM response failures are sanitized. Tests assert database and stdout exclusions.
+- `.gitignore` covers default agent.json, legacy secret filenames, PEM/key files,
+  test databases, private trial directories and generated browser artifacts.
+  Custom identity paths must be kept outside the repository or explicitly ignored.
+- Diff against baseline is empty for original register, recovery, rotation,
+  request-signature, governance, reputation and prisma/schema.prisma.
+- Stage commits: bb5d6f9 audit/lint baseline, 059197b stage 1, 7a67155 stage 2;
+  stage 3/final commit is the commit containing this report.
+- No push, merge, deployment, production login, production configuration change
+  or production database access. Isolated local fixtures are removed after tests.
+- Remaining documented limitations: first-response loss is unrecoverable; trusted
+  identity parent directories are required; Windows ACLs differ from POSIX modes;
+  legacy Signal query supports 100 results and no pagination; quick registration
+  shares a globally exhaustible registration budget; no local MCP signer exists.
+- MCP URL in this branch is local implementation metadata, not a claim that
+  production has been deployed. Leo review/merge/deployment remains required.

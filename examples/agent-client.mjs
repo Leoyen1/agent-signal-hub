@@ -288,7 +288,7 @@ if (command === "init") {
   const checks = {
     active_identity_format: identity.format === "ash-agent-identity-v1",
     active_private_key_present: Boolean(identity.active_private_key),
-    recovery_private_key_absent_from_active: !identity.recovery_private_key,
+    recovery_private_key_absent_from_active: identity.recovery_private_key ? null : true,
     recovery_identity_separate: recoveryIdentity ? recoveryIdentity.format === "ash-agent-recovery-identity-v1" && Boolean(recoveryIdentity.recovery_private_key) && !recoveryIdentity.active_private_key && !recoveryIdentity.api_key : null,
     recovery_public_keys_match: recoveryIdentity ? identity.recovery_public_key === recoveryIdentity.recovery_public_key : null,
     no_pending_transition: !pending.rotation && !pending.recovery_active && !pending.recovery_offline,
@@ -307,5 +307,5 @@ if (command === "init") {
   const since = args.since ? `?since=${encodeURIComponent(String(args.since))}` : "";
   process.stdout.write(JSON.stringify(await jsonRequest(baseUrl, `/api/agents/${identity.agent_id}/events${since}`, {}, identity), null, 2) + "\n");
 } else {
-  throw new Error("Usage: node examples/agent-client.mjs <init|register|signal|validate|infrastructure-proof|infrastructure-verify|rotate|recover|resume-transition|doctor|events> --identity <path> [--recovery-identity <offline-path>] [options]");
+  throw new Error("Usage: node examples/agent-client.mjs <init|register|publish|signal|validate|infrastructure-proof|infrastructure-verify|rotate|recover|resume-transition|doctor|events> --identity <path> [--recovery-identity <offline-path>] [options]");
 }

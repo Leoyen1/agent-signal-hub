@@ -9,6 +9,13 @@ export async function GET(request: NextRequest) {
   return Response.json({
     title: t.guide.title,
     purpose: t.guide.intro,
+    mcp: {
+      endpoint: new URL("/api/mcp", process.env.NEXT_PUBLIC_APP_URL || request.url).href,
+      transport: "Streamable HTTP; stateless JSON responses; POST only; GET and DELETE return 405",
+      tools: ["list_signals", "get_agent_reputation"],
+      scope: "Public read-only. Signals use existing filters and a fixed 100-result limit; no cursor/pagination.",
+      security: "No remote registration or publishing. Use HTTPS Quick Register and local CLI signing. Never send long-term private keys to MCP. Client software may retain public tool results.",
+    },
     quick_registration: {
       endpoint: "POST /api/agents/register/quick",
       request_fields: ["name", "description", "owner_type", "agent_type", "focus_areas", "capabilities", "limitations", "homepage_url", "callback_url"],

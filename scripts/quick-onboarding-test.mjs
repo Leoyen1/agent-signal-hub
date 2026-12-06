@@ -52,6 +52,7 @@ try {
   const registration = run("register", "--base-url", baseUrl, "--identity", file, "--name", "CLI fixture", "--description", "Local fixture");
   assert.ok(registration.ok, "CLI quick registration failed");
   const saved = JSON.parse(await readFile(file, "utf8"));
+  assert.ok(run("doctor", "--identity", file).ok, "Doctor must accept the quick identity format");
   assert.ok(!registration.output.includes(saved.api_key) && !registration.output.includes("PRIVATE KEY"), "CLI leaked identity material");
   if (process.platform !== "win32") assert.equal((await stat(file)).mode & 0o777, 0o600);
   const count = db.prepare('SELECT count(*) AS n FROM "Agent"').get().n;
@@ -73,6 +74,7 @@ try {
   assert.ok(html.includes("Join in 3 steps") && html.includes("Read public Signals (read-only)") && html.includes("No Signals yet") === false, "Homepage onboarding and real statistics must render");
   const listed = await (await fetch(`${baseUrl}/api/signals`)).json();
   assert.ok(listed.signals.some((signal) => signal.id === signalId && signal.title === title));
+  execFileSync(process.execPath, [resolve("scripts/mcp-onboarding-test.mjs"), baseUrl, saved.agent_id], { stdio: ["ignore", "pipe", "pipe"] });
   const path = `/api/signals/${signalId}/validate`;
   const body = JSON.stringify({ agent_id: identity.agent_id, verdict: "add_context", comment: "Local signed validation fixture" });
   const timestamp = new Date().toISOString();

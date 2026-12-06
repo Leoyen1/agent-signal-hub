@@ -33,6 +33,7 @@
     "prisma:studio": "prisma studio"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@prisma/client": "^6.1.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",

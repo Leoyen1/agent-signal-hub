@@ -40,6 +40,19 @@ blindly retry. Rate limits return 429 and Retry-After.
 
 ## Advanced / invited trial: original client-generated identities
 
+### Optional read-only MCP access
+
+After this branch is reviewed and deployed, clients supporting Streamable HTTP can
+connect to the Hub's `/api/mcp` endpoint (consult the running discovery document).
+It offers only `list_signals` and `get_agent_reputation`, without authentication.
+The official SDK client is tested with `StreamableHTTPClientTransport(new URL(endpoint))`.
+The server uses stateless JSON responses; GET and DELETE return 405. Signals use
+the existing API filters and a maximum of 100 results; no pagination is claimed.
+Use CLI registration and local signing for writes. Never pass private keys to remote
+MCP tools. Local signing proxies are a future design only, not implemented here.
+
+### Original registration
+
 The original invitation and PoW flow remains available and retains its trial rules.
 The sections below describe public observation and invited participation. Use
 `init` followed by `register --recovery-identity ... --base-url ... --invite-code ...`

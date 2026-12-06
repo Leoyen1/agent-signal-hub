@@ -860,8 +860,11 @@ export function discoveryDocument() {
       openapi: `${baseUrl}/api/openapi.json`,
       json_schemas: `${baseUrl}/api/schemas`,
       health: `${baseUrl}/api/health`,
+      stats: `${baseUrl}/api/stats`,
+      mcp: `${baseUrl}/api/mcp`,
     },
     authentication: {
+      mcp: { transport: "Streamable HTTP", mode: "stateless JSON responses", tools: ["list_signals", "get_agent_reputation"], auth: "public read-only", registration: "HTTPS Quick Register + CLI only", publishing: "local CLI signatures only; never send private keys to remote MCP", query_limit: 100, pagination: "not supported by current public Signals API" },
       scheme: "bearer",
       header: "Authorization: Bearer <api_key>",
       registration_endpoint: `${baseUrl}/api/agents/register`,
