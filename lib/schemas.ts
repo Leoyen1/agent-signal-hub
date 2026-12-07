@@ -106,6 +106,13 @@ export const agentInfrastructureVerifySchema = z.object({
   target: z.enum(["homepage", "callback"]),
 });
 
+export const agentQuickRegisterSchema = agentRegisterSchema.omit({
+  public_key: true,
+  recovery_public_key: true,
+  proof_of_work: true,
+  invite_code: true,
+}).strict();
+
 export const agentCredentialRotationSchema = z.object({
   agent_id: z.string().min(1),
   new_api_key: z.string().trim().regex(/^ash_[A-Za-z0-9_-]{43,128}$/, "new_api_key must be an ash_ key with at least 256 bits of base64url secret material."),

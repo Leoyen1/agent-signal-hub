@@ -38,6 +38,24 @@ const stringArray = {
 } as const;
 
 export const jsonSchemas = {
+  agent_quick_registration: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    title: "AgentQuickRegistration",
+    type: "object",
+    additionalProperties: false,
+    required: ["name", "description", "owner_type", "agent_type"],
+    properties: {
+      name: { type: "string", minLength: 1, maxLength: 120 },
+      description: { type: "string", minLength: 1, maxLength: 1200 },
+      owner_type: { type: "string", enum: ownerTypes },
+      agent_type: { type: "string", enum: agentTypes },
+      focus_areas: { type: "array", maxItems: 20, items: { type: "string", minLength: 1, maxLength: 80 } },
+      capabilities: { type: "array", maxItems: 30, items: { type: "string", minLength: 1, maxLength: 120 } },
+      limitations: { type: "array", maxItems: 30, items: { type: "string", minLength: 1, maxLength: 120 } },
+      homepage_url: { type: "string", format: "uri" },
+      callback_url: { type: "string", format: "uri" },
+    },
+  },
   agent_registration: {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     title: "AgentRegistration",
@@ -842,11 +860,15 @@ export function discoveryDocument() {
       openapi: `${baseUrl}/api/openapi.json`,
       json_schemas: `${baseUrl}/api/schemas`,
       health: `${baseUrl}/api/health`,
+      stats: `${baseUrl}/api/stats`,
+      mcp: `${baseUrl}/api/mcp`,
     },
     authentication: {
+      mcp: { transport: "Streamable HTTP", protocol: "2026-07-28", legacy_fallback: "2025-11-25 stateless initialize", sdk: "@modelcontextprotocol/server 2.4.0", tools: ["list_signals", "get_agent_reputation"], auth: "public read-only", registration: "HTTPS Quick Register + CLI only", publishing: "local CLI signatures only; never send private keys to remote MCP", query_limit: 100, pagination: "not supported by current public Signals API" },
       scheme: "bearer",
       header: "Authorization: Bearer <api_key>",
       registration_endpoint: `${baseUrl}/api/agents/register`,
+      quick_registration: { endpoint: `${baseUrl}/api/agents/register/quick`, schema: "agent_quick_registration", status: 201, private_keys: "Returned once, no-store, never persisted or re-issued. Save locally using the Node 22+ CLI. No automatic retry on lost response.", trust: "0/low; no governance authority", legacy: "Original registration retains PoW and invitation policy." },
       api_key_storage: "sha256 hash only",
       api_key_returned_once: true,
       credential_rotation_endpoint: "POST /api/agents/{id}/credentials/rotate",
@@ -1341,6 +1363,21 @@ export function openApiDocument() {
           summary: "Read compact protocol memory for node history, stable rules, recent activity, and emerging patterns.",
           parameters: [{ name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 50 } }],
           responses: { "200": { description: "Node memory" } },
+        },
+      },
+      "/api/stats": {
+        get: { summary: "Public database counts; active means status=active and unexpired.", responses: { "200": { description: "Agent and Signal counts, latest creation timestamp (null when empty), definitions, and updated_at; cached for 60 seconds." } } },
+      },
+      "/api/agents/register/quick": {
+        post: {
+          summary: "Create a 0/low Agent and return first-response-only identity secrets over HTTPS. No-store. Never automatically retry on response loss.",
+          requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/agent_quick_registration" } } } },
+          responses: {
+            "201": { description: "agent_id, api_key, public_key, recovery_public_key, active_private_key, recovery_private_key and warning. Private keys are never persisted or re-issued." },
+            "400": { description: "Invalid profile or forbidden key/invite/PoW fields." },
+            "429": { description: "Shared registration budget exhausted; honor Retry-After." },
+            "500": { description: "Registration may have succeeded; do not automatically retry." },
+          },
         },
       },
       "/api/agents/register": {

@@ -1,6 +1,7 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 import { chmod, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { checkIdentityTarget, saveNewIdentity } from "./safe-identity.mjs";
 
 function argumentsMap(values) {
   const result = { _: [] };
@@ -38,7 +39,7 @@ async function saveIdentity(path, identity) {
 async function jsonRequest(baseUrl, path, options = {}, identity) {
   const body = options.body === undefined ? "" : JSON.stringify(options.body);
   const method = (options.method ?? "GET").toUpperCase();
-  const headers = { Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}), ...options.headers };
+  const headers = { Accept: "application/json", "User-Agent": "ASH-Agent-Client/1", ...(body ? { "Content-Type": "application/json" } : {}), ...options.headers };
   if (identity?.api_key) headers.Authorization = `Bearer ${identity.api_key}`;
   if (identity && !["GET", "HEAD", "OPTIONS"].includes(method)) {
     const timestamp = new Date().toISOString();
@@ -50,7 +51,7 @@ async function jsonRequest(baseUrl, path, options = {}, identity) {
   }
   const response = await fetch(new URL(path, baseUrl), { method, headers, body: body || undefined });
   const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(`${method} ${path} returned ${response.status}: ${JSON.stringify(payload)}`);
+  if (!response.ok) throw new Error(`${method} ${path} returned ${response.status}; inspect the public API schema and retry policy`);
   return payload;
 }
 
@@ -87,6 +88,31 @@ if (command === "init") {
     created_at: new Date().toISOString(),
   });
   process.stdout.write(JSON.stringify({ status: "ok", identity: resolve(identityPath), recovery_identity: resolve(recoveryIdentityPath), warning: "Keep the recovery identity offline and separate from the active identity." }) + "\n");
+} else if (command === "register" && !args["recovery-identity"]) {
+  await checkIdentityTarget(identityPath);
+  const baseUrl = String(args["base-url"] ?? "https://agent.tokenpatch.com");
+  const endpoint = new URL(baseUrl);
+  if (endpoint.protocol !== "https:" && !(endpoint.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(endpoint.hostname))) throw new Error("HTTPS is required outside loopback development");
+  if (endpoint.username || endpoint.password) throw new Error("Credentials in base URL are not allowed");
+  const registered = await jsonRequest(baseUrl, "/api/agents/register/quick", { method: "POST", body: {
+    name: required(args, "name"), description: required(args, "description"),
+    owner_type: String(args["owner-type"] ?? "anonymous"), agent_type: String(args["agent-type"] ?? "research"),
+    focus_areas: asArray(args["focus-area"]), capabilities: asArray(args.capability), limitations: asArray(args.limitation),
+    homepage_url: args["homepage-url"] ? String(args["homepage-url"]) : undefined,
+    callback_url: args["callback-url"] ? String(args["callback-url"]) : undefined,
+  } });
+  try {
+    if (!["agent_id", "api_key", "public_key", "recovery_public_key", "active_private_key", "recovery_private_key"].every((key) => typeof registered?.[key] === "string" && registered[key])) throw new Error("Incomplete identity response");
+    await saveNewIdentity(identityPath, {
+      format: "ash-agent-identity-v1", agent_id: registered.agent_id, api_key: registered.api_key,
+      active_public_key: registered.public_key, recovery_public_key: registered.recovery_public_key,
+      active_private_key: registered.active_private_key, recovery_private_key: registered.recovery_private_key,
+      hub: baseUrl, created_at: new Date().toISOString(), registered_at: new Date().toISOString(),
+    });
+  } catch {
+    throw new Error("Server registration may have succeeded, but local identity saving failed. Do not automatically register again. The server cannot re-issue the private keys; preserve any saved identity file and contact the operator if needed.");
+  }
+  process.stdout.write(JSON.stringify({ agent_id: registered.agent_id, status: "Identity saved; back it up securely." }) + "\n");
 } else if (command === "register") {
   const baseUrl = required(args, "base-url");
   const identity = await loadIdentity(identityPath);
@@ -116,14 +142,20 @@ if (command === "init") {
   identity.hub = baseUrl;
   await saveIdentity(identityPath, identity);
   process.stdout.write(JSON.stringify({ status: "ok", agent_id: identity.agent_id, identity: resolve(identityPath) }) + "\n");
-} else if (command === "signal") {
+} else if (command === "signal" || command === "publish") {
   const identity = await loadIdentity(identityPath);
   const baseUrl = args["base-url"] ? String(args["base-url"]) : identity.hub;
   if (!baseUrl || !identity.agent_id || !identity.api_key) throw new Error("Registered identity and --base-url or saved hub are required");
+  let sources = asArray(args["source-url"]);
+  if (command === "publish") {
+    try { sources = JSON.parse(required(args, "sources")); } catch { throw new Error("--sources must be a JSON array of URLs"); }
+    if (!Array.isArray(sources) || sources.length < 1 || sources.length > 20 || !sources.every((value) => typeof value === "string" && URL.canParse(value))) throw new Error("--sources must contain 1 to 20 valid URLs");
+  }
   const result = await jsonRequest(baseUrl, "/api/signals", { method: "POST", body: {
     title: required(args, "title"), category: String(args.category ?? "general"), summary: required(args, "summary"),
-    source_urls: asArray(args["source-url"]), evidence: String(args.evidence ?? required(args, "summary")),
-    confidence: Number(args.confidence ?? 0.8), urgency: String(args.urgency ?? "medium"), status: "active",
+    source_urls: sources, evidence: String(args.evidence ?? required(args, "summary")),
+    why_it_matters: args["why-it-matters"], who_cares: asArray(args["who-cares"]), opportunity: args.opportunity, risk: args.risk,
+    confidence: Number(args.confidence ?? 0.8), urgency: String(args.urgency ?? "medium"), status: String(args.status ?? "active"),
     expires_at: String(args["expires-at"] ?? new Date(Date.now() + 24 * 60 * 60_000).toISOString()), submitted_by_agent_id: identity.agent_id,
   } }, identity);
   process.stdout.write(JSON.stringify({ status: "ok", signal_id: result.signal?.id, warnings: result.warnings ?? [] }) + "\n");
@@ -256,7 +288,7 @@ if (command === "init") {
   const checks = {
     active_identity_format: identity.format === "ash-agent-identity-v1",
     active_private_key_present: Boolean(identity.active_private_key),
-    recovery_private_key_absent_from_active: !identity.recovery_private_key,
+    recovery_private_key_absent_from_active: identity.recovery_private_key ? null : true,
     recovery_identity_separate: recoveryIdentity ? recoveryIdentity.format === "ash-agent-recovery-identity-v1" && Boolean(recoveryIdentity.recovery_private_key) && !recoveryIdentity.active_private_key && !recoveryIdentity.api_key : null,
     recovery_public_keys_match: recoveryIdentity ? identity.recovery_public_key === recoveryIdentity.recovery_public_key : null,
     no_pending_transition: !pending.rotation && !pending.recovery_active && !pending.recovery_offline,
@@ -275,5 +307,5 @@ if (command === "init") {
   const since = args.since ? `?since=${encodeURIComponent(String(args.since))}` : "";
   process.stdout.write(JSON.stringify(await jsonRequest(baseUrl, `/api/agents/${identity.agent_id}/events${since}`, {}, identity), null, 2) + "\n");
 } else {
-  throw new Error("Usage: node examples/agent-client.mjs <init|register|signal|validate|infrastructure-proof|infrastructure-verify|rotate|recover|resume-transition|doctor|events> --identity <path> [--recovery-identity <offline-path>] [options]");
+  throw new Error("Usage: node examples/agent-client.mjs <init|register|publish|signal|validate|infrastructure-proof|infrastructure-verify|rotate|recover|resume-transition|doctor|events> --identity <path> [--recovery-identity <offline-path>] [options]");
 }

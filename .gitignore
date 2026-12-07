@@ -17,6 +17,8 @@ prisma/dev.db-journal
 registration-invites.json
 deployment-manifest.json
 agent-active.json
+agent.json
+.ash-identity-*.tmp
 observer-state.json
 observations.jsonl
 coverage/
@@ -26,4 +28,6 @@ tsconfig.tsbuildinfo
 .tools/
 .private-trial/
 dist/
+output/playwright/
+.playwright-cli/
 .git.invalid-backup-*/
