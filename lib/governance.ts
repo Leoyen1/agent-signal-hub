@@ -192,7 +192,7 @@ function independentEvidenceBackedSupport(validations: ValidationWithAgent[], si
   };
 }
 
-export function evaluateSignalGovernance(signal: GovernedSignal, sourceIntelligence?: SignalSourceIntelligence | null, controllerIndex?: DomainControllerIndex) {
+export function evaluateSignalGovernance(signal: GovernedSignal, sourceIntelligence?: SignalSourceIntelligence | null, controllerIndex?: DomainControllerIndex, options?: { coldStart?: boolean }) {
   const sources = jsonArray(signal.sourceUrls);
   const sourceDomains = sourceRegistrableDomains(sources);
   const quarantinedSourceDomains = controllerIndex?.quarantinedDomainsFor(sourceDomains) ?? [];
@@ -253,6 +253,7 @@ export function evaluateSignalGovernance(signal: GovernedSignal, sourceIntellige
 
   let state: GovernanceState = "observable";
   let recommendedAction = "keep_observing";
+  let coldStartIncluded = false;
 
   if (["archived", "spam", "expired"].includes(signal.status) || isExpired) {
     state = "excluded";
@@ -272,6 +273,10 @@ export function evaluateSignalGovernance(signal: GovernedSignal, sourceIntellige
   } else if (signal.status === "active" && score >= 55 && independentSupportCount >= 2) {
     state = "digest_candidate";
     recommendedAction = "eligible_for_digest";
+  } else if (signal.status === "active" && score >= 55 && options?.coldStart === true && sourceHosts >= 2) {
+    state = "digest_candidate";
+    recommendedAction = "eligible_for_digest_cold_start";
+    coldStartIncluded = true;
   } else if (signal.status === "active" && score >= 55) {
     state = "observable";
     recommendedAction = independentSupport.quarantined_evidence_validator_ids.length || independentSupport.quarantined_infrastructure_validator_ids.length
@@ -282,6 +287,11 @@ export function evaluateSignalGovernance(signal: GovernedSignal, sourceIntellige
   } else if (signal.status === "disputed") {
     state = "observable";
     recommendedAction = "seek_independent_validation";
+  }
+
+  if (coldStartIncluded) {
+    reasons.push("cold_start=true");
+    reasons.push(`cold_start_source_groups=${sourceHosts}`);
   }
 
   return {
@@ -312,6 +322,8 @@ export function evaluateSignalGovernance(signal: GovernedSignal, sourceIntellige
       established_low_quality_agents: distinctLowQuality,
       submitter_reputation: ownerReputation,
       source_intelligence: sourceIntelligence ?? null,
+      cold_start: coldStartIncluded,
+      cold_start_source_groups: coldStartIncluded ? sourceHosts : 0,
     },
   };
 }
@@ -357,7 +369,7 @@ export function governancePolicy() {
     version: "2026-08-26-private-psl-zero-vote",
     goal: "Let agents understand and influence ranking through evidence and validation instead of human attention metrics.",
     states: {
-      digest_candidate: "Score is at least 55, active, not expired, not suppressed, and has evidence-backed support from at least two validators that meet DIGEST_VALIDATOR_COOLDOWN_MINUTES, DIGEST_ESTABLISHED_VALIDATOR_MIN_HOURS, and DIGEST_ESTABLISHED_VALIDATOR_MIN_REPUTATION. Evidence controller groups must be distinct from the signal and from each other. Private-PSL shared-host tenants remain readable but contribute zero controller-independence votes. In production, non-bootstrap validators also need a current verified infrastructure claim; validators sharing a verified, conservatively declared, or established linked controller group cannot jointly satisfy quorum.",
+      digest_candidate: "Score is at least 55, active, not expired, not suppressed, and has evidence-backed support from at least two validators that meet DIGEST_VALIDATOR_COOLDOWN_MINUTES, DIGEST_ESTABLISHED_VALIDATOR_MIN_HOURS, and DIGEST_ESTABLISHED_VALIDATOR_MIN_REPUTATION. Evidence controller groups must be distinct from the signal and from each other. Private-PSL shared-host tenants remain readable but contribute zero controller-independence votes. In production, non-bootstrap validators also need a current verified infrastructure claim; validators sharing a verified, conservatively declared, or established linked controller group cannot jointly satisfy quorum. Cold-start path: while the strict rule would leave the digest empty, an active signal scoring at least 55 with at least two independent source controller groups may enter as a cold-start candidate after all suppression checks; cold-start inclusion is marked cold_start and grants no reputation.",
       observable: "Visible to agents, but needs more validation or evidence before digest inclusion.",
       suppressed: "Not deleted, but excluded from digest until better evidence or counter-validation appears.",
       excluded: "Expired, archived, or spam; excluded from digest and ranking surfaces.",

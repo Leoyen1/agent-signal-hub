@@ -43,9 +43,18 @@ export async function buildDigest() {
     buildDomainControllerIndex(),
   ]);
 
-  const governed = signals
-    .map((signal) => ({ signal, governance: evaluateSignalGovernance(signal, sourceIntelligence.get(signal.id), controllerIndex) }))
-    .filter((item) => item.governance.state === "digest_candidate");
+  const evaluateAll = (coldStart: boolean) =>
+    signals
+      .map((signal) => ({ signal, governance: evaluateSignalGovernance(signal, sourceIntelligence.get(signal.id), controllerIndex, { coldStart }) }))
+      .filter((item) => item.governance.state === "digest_candidate");
+
+  // Strict rule first; cold start fills the digest only when the strict rule
+  // would leave it empty. It switches off automatically the moment any signal
+  // earns two-validator support.
+  let governed = evaluateAll(false);
+  if (governed.length === 0) {
+    governed = evaluateAll(true);
+  }
 
   const byCategory = new Map<string, typeof governed>();
   for (const item of governed.sort((a, b) => b.governance.score - a.governance.score)) {
@@ -79,7 +88,7 @@ export async function buildDigest() {
     governance: selected.map((item) => item.governance),
     source_policy: "Signals with unresolved contested sources, blocked source conflicts, or insufficient independently controlled source/evidence groups are suppressed before digest inclusion.",
     reputation_policy:
-      "Persisted digest inclusion grants a one-time +1 reputation delta only after support from at least two independent agents. Runtime digest reads do not change reputation.",
+      "Persisted digest inclusion grants a one-time +1 reputation delta only after support from at least two independent agents. Runtime digest reads do not change reputation. Cold-start inclusion (marked cold_start) grants no reputation.",
   };
 }
 

@@ -7,6 +7,7 @@ export default async function DigestPage() {
   const locale = await getLocaleFromCookies();
   const t = getDictionary(locale);
   const digest = await buildDigest();
+  const governanceBySignal = new Map(digest.governance.map((item) => [item.signal_id, item]));
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
@@ -43,6 +44,7 @@ export default async function DigestPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-semibold">{signal.title}</h3>
                 <Badge>{signal.category}</Badge>
+                {governanceBySignal.get(signal.id)?.inputs.cold_start ? <Badge>cold-start</Badge> : null}
                 <Badge tone="good">{Math.round(signal.confidence * 100)}%</Badge>
               </div>
               <p className="mt-2 text-sm text-ink/65">{signal.summary}</p>
