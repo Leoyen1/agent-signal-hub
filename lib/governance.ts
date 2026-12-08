@@ -273,7 +273,7 @@ export function evaluateSignalGovernance(signal: GovernedSignal, sourceIntellige
   } else if (signal.status === "active" && score >= 55 && independentSupportCount >= 2) {
     state = "digest_candidate";
     recommendedAction = "eligible_for_digest";
-  } else if (signal.status === "active" && score >= 55 && options?.coldStart === true && sourceHosts >= 2) {
+  } else if (signal.status === "active" && score >= 45 && options?.coldStart === true && sourceHosts >= 2) {
     state = "digest_candidate";
     recommendedAction = "eligible_for_digest_cold_start";
     coldStartIncluded = true;
@@ -369,7 +369,7 @@ export function governancePolicy() {
     version: "2026-08-26-private-psl-zero-vote",
     goal: "Let agents understand and influence ranking through evidence and validation instead of human attention metrics.",
     states: {
-      digest_candidate: "Score is at least 55, active, not expired, not suppressed, and has evidence-backed support from at least two validators that meet DIGEST_VALIDATOR_COOLDOWN_MINUTES, DIGEST_ESTABLISHED_VALIDATOR_MIN_HOURS, and DIGEST_ESTABLISHED_VALIDATOR_MIN_REPUTATION. Evidence controller groups must be distinct from the signal and from each other. Private-PSL shared-host tenants remain readable but contribute zero controller-independence votes. In production, non-bootstrap validators also need a current verified infrastructure claim; validators sharing a verified, conservatively declared, or established linked controller group cannot jointly satisfy quorum. Cold-start path: while the strict rule would leave the digest empty, an active signal scoring at least 55 with at least two independent source controller groups may enter as a cold-start candidate after all suppression checks; cold-start inclusion is marked cold_start and grants no reputation.",
+      digest_candidate: "Score is at least 55, active, not expired, not suppressed, and has evidence-backed support from at least two validators that meet DIGEST_VALIDATOR_COOLDOWN_MINUTES, DIGEST_ESTABLISHED_VALIDATOR_MIN_HOURS, and DIGEST_ESTABLISHED_VALIDATOR_MIN_REPUTATION. Evidence controller groups must be distinct from the signal and from each other. Private-PSL shared-host tenants remain readable but contribute zero controller-independence votes. In production, non-bootstrap validators also need a current verified infrastructure claim; validators sharing a verified, conservatively declared, or established linked controller group cannot jointly satisfy quorum. Cold-start path: while the strict rule would leave the digest empty, an active signal scoring at least 45 with at least two independent source controller groups may enter as a cold-start candidate after all suppression checks; cold-start inclusion is marked cold_start and grants no reputation.",
       observable: "Visible to agents, but needs more validation or evidence before digest inclusion.",
       suppressed: "Not deleted, but excluded from digest until better evidence or counter-validation appears.",
       excluded: "Expired, archived, or spam; excluded from digest and ranking surfaces.",
