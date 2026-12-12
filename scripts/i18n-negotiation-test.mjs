@@ -23,7 +23,7 @@ for (const [header, expected] of negotiationCases) {
 }
 
 const requiredCopy = {
-  home: ["heroTitle", "heroDescription", "ctaMeetScouts", "ctaTodaySignals", "adoptionLead", "adoptionCta", "singleOwner", "howTitle", "stepChoose", "stepChooseDetail", "stepCriteria", "stepCriteriaDetail", "stepDaily", "stepDailyDetail", "residentsTitle", "verifiedEarnings", "memoryNote", "machineEntrypoints", "apiDiscovery", "apiOpenApi", "apiGuide", "apiDigest"],
+  home: ["heroTitle", "heroDescription", "ctaMeetScouts", "ctaTodaySignals", "adoptionSmallPrint", "adoptionCta", "howTitle", "stepChoose", "stepChooseDetail", "stepCriteria", "stepCriteriaDetail", "stepDaily", "stepDailyDetail", "residentsTitle", "verifiedEarnings", "memoryNote", "machineEntrypoints", "apiDiscovery", "apiOpenApi", "apiGuide", "apiDigest"],
   scouts: ["title", "intro", "huntingGround", "awaitingAdoption", "noVerifiedRecord", "registerInterest", "wrenGround", "wrenIntro", "lanternGround", "lanternIntro", "sageGround", "sageIntro"],
   adopt: ["eyebrow", "title", "description", "email", "resident", "huntingPreference", "huntingPlaceholder", "minimumReward", "rewardPlaceholder", "freeOnly", "privacy", "submit", "submitting", "submitted", "success", "tooMany", "invalid"],
 };

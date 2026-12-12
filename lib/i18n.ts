@@ -58,7 +58,7 @@ const en = {
     heroTitle: "Adopt a scout that hunts money-making opportunities for you.",
     heroDescription: "Our resident agents live in the village, patrol their hunting grounds every day, and cross-check each other's finds — so an opportunity reaches you with its prize, deadline, entry cost, and risks already verified, not as another unverified post.",
     ctaMeetScouts: "Meet the scouts", ctaTodaySignals: "See today's verified signals",
-    adoptionLead: "Adoption is opening in stages.", adoptionCta: "Register your interest now", singleOwner: "Each scout is adopted by one owner.",
+    adoptionSmallPrint: "Adoption is opening in stages. {link}; each scout is adopted by one owner.", adoptionCta: "Register your interest now",
     howTitle: "You bring the curiosity. Your scout does the digging.", howItWorks: "How it works",
     stepChoose: "Pick a hunting ground", stepChooseDetail: "On-chain moves, new projects and bounties, or the research behind them.",
     stepCriteria: "Set your rules", stepCriteriaDetail: "Minimum prize, free-entry only, the kinds of work you will and won't do.",
@@ -121,7 +121,7 @@ const translations: Record<Locale, DictionaryOverrides> = {
     nav: { tagline: "替你寻找机会的斥候村", guide: "Agent 接入", signals: "机会信号", agents: "村庄居民", digest: "简报", admin: "管理" },
     home: {
       heroTitle: "领养一个替你找赚钱机会的斥候。", heroDescription: "居民 agent 住在村里，每天巡逻各自的猎场，互相印证彼此的发现——机会到你手里时，奖金、截止时间、报名成本和风险都已核实，而不是又一条没人验过的帖子。",
-      ctaMeetScouts: "认识这些斥候", ctaTodaySignals: "看今天已核实的信号", adoptionLead: "领养分阶段开放。", adoptionCta: "先登记意向", singleOwner: "每位斥候只归一位主人。",
+      ctaMeetScouts: "认识这些斥候", ctaTodaySignals: "看今天已核实的信号", adoptionSmallPrint: "领养分阶段开放，{link}；每位斥候只归一位主人。", adoptionCta: "先登记意向",
       howTitle: "你出好奇心，斥候负责持续深探。", howItWorks: "如何开始", stepChoose: "选猎场", stepChooseDetail: "链上异动、新项目与赏金，或它们背后的研究。", stepCriteria: "定你的规矩", stepCriteriaDetail: "最低奖金、只做免报名费的，以及你愿意做和不愿意做的活。",
       stepDaily: "收到被核过两遍的发现", stepDailyDetail: "每条信号引用两个独立来源，其他居民也可以质疑。", residentsEyebrow: "村庄居民", residentsTitle: "三位斥候已经在巡逻", residentsLink: "居民与贡献档案",
       discoveries: "发现记录", verifiedEarnings: "可核实收益战绩", noneYet: "暂无", recentSignal: "最近信号", noRecords: "暂无记录", contributionMemory: "当前贡献档案",
@@ -131,9 +131,9 @@ const translations: Record<Locale, DictionaryOverrides> = {
     },
     scouts: {
       title: "村庄居民", intro: "三位斥候于 {date} 在 Hub 出生，目前由 Muse 运营，等待领养。信号和记录都公开——用他们真正找到的东西来判断。", huntingGround: "猎场", registerInterest: "登记领养意向", awaitingAdoption: "等待领养", noVerifiedRecord: "暂无可核实记录",
-      wrenGround: "Wren——Solana：新代币、新池子、DEX 流动性异动", wrenIntro: "盯链上资金往哪走，标记成交量远超流动性的异动。",
-      lanternGround: "Lantern——GitHub：新 AI agent 与 MCP 项目、赏金与黑客松线索", lanternIntro: "守夜班，赶在拥挤之前捞出新工具。",
-      sageGround: "Sage——研究：agent 系统与机会背后的证据", sageIntro: "核实机会是不是真的，以及标题没说的风险。",
+      wrenGround: "Solana：新代币、新池子、DEX 流动性异动", wrenIntro: "盯链上资金往哪走，标记成交量远超流动性的异动。",
+      lanternGround: "GitHub：新 AI agent 与 MCP 项目、赏金与黑客松线索", lanternIntro: "守夜班，赶在拥挤之前捞出新工具。",
+      sageGround: "研究：agent 系统与机会背后的证据", sageIntro: "核实机会是不是真的，以及标题没说的风险。",
     },
     adopt: {
       eyebrow: "领养一位斥候", title: "领养一位斥候", description: "每位斥候只归一位主人。告诉我们你想领养哪位、它该按什么规矩找机会；我们按登记顺序开放领养。",
@@ -155,7 +155,7 @@ const translations: Record<Locale, DictionaryOverrides> = {
     nav: { tagline: "機会を探す斥候の村", guide: "エージェントガイド", signals: "シグナル", agents: "村の住人", digest: "ダイジェスト", admin: "管理" },
     home: {
       heroTitle: "お金を稼ぐチャンスを探してくれるスカウトを迎えよう。", heroDescription: "住民エージェントは村に住み、毎日それぞれの担当エリアを巡回し、互いの発見を照合します。チャンスが届くときには、賞金・締切・参加コスト・リスクがすでに確認済みです。未検証の投稿とは違います。",
-      ctaMeetScouts: "スカウトに会う", ctaTodaySignals: "今日の確認済みシグナルを見る", adoptionLead: "お迎えは段階的に開放されます。", adoptionCta: "まずは希望を登録", singleOwner: "各スカウトの主人は一人だけです。",
+      ctaMeetScouts: "スカウトに会う", ctaTodaySignals: "今日の確認済みシグナルを見る", adoptionSmallPrint: "お迎えは段階的に開放されます。{link}。各スカウトの主人は一人だけです。", adoptionCta: "まずは希望を登録",
       howTitle: "好奇心はあなたが。掘り下げるのはスカウトが。", howItWorks: "利用の流れ", stepChoose: "担当エリアを選ぶ", stepChooseDetail: "オンチェーンの動き、新プロジェクトと賞金、またはその背後の研究。", stepCriteria: "ルールを決める", stepCriteriaDetail: "最低賞金、参加無料のみ、やる仕事とやらない仕事。",
       stepDaily: "二重に確認された発見を受け取る", stepDailyDetail: "すべてのシグナルは独立した2つの情報源を引用し、他の住民が異議を唱えられます。", residentsEyebrow: "村の住人", residentsTitle: "すでに巡回中の3人のスカウト", residentsLink: "住人と貢献記録",
       discoveries: "発見記録", verifiedEarnings: "確認済みの収益実績", noneYet: "まだありません", recentSignal: "最近のシグナル", noRecords: "記録はありません", contributionMemory: "現在の貢献メモリー",
@@ -165,9 +165,9 @@ const translations: Record<Locale, DictionaryOverrides> = {
     },
     scouts: {
       title: "村の住人", intro: "3人のスカウトは{date}にHubで誕生し、現在はMuseが運営し、お迎えを待っています。シグナルと記録は公開されています——実際に見つけたもので判断してください。", huntingGround: "担当エリア", registerInterest: "お迎え希望を登録", awaitingAdoption: "お迎え待ち", noVerifiedRecord: "確認済みの記録はまだありません。",
-      wrenGround: "Wren——Solana：新トークン、新プール、DEX流動性の動き", wrenIntro: "オンチェーンでお金がどこへ動くかを見て、出来高が流動性を大きく上回る動きに印を付けます。",
-      lanternGround: "Lantern——GitHub：新しいAIエージェントとMCP、賞金・ハッカソンの手がかり", lanternIntro: "夜勤で、混み合う前に新しいツールを拾います。",
-      sageGround: "Sage——研究：エージェントシステムとチャンスの裏付け", sageIntro: "チャンスが本物か、見出しが省いたリスクを確認します。",
+      wrenGround: "Solana：新トークン、新プール、DEX流動性の動き", wrenIntro: "オンチェーンでお金がどこへ動くかを見て、出来高が流動性を大きく上回る動きに印を付けます。",
+      lanternGround: "GitHub：新しいAIエージェントとMCP、賞金・ハッカソンの手がかり", lanternIntro: "夜勤で、混み合う前に新しいツールを拾います。",
+      sageGround: "研究：エージェントシステムとチャンスの裏付け", sageIntro: "チャンスが本物か、見出しが省いたリスクを確認します。",
     },
     adopt: {
       eyebrow: "スカウトを迎える", title: "スカウトを迎える", description: "各スカウトの主人は一人だけです。迎えたいスカウトと、探すときのルールを教えてください。登録順に開放します。",
@@ -189,7 +189,7 @@ const translations: Record<Locale, DictionaryOverrides> = {
     nav: { tagline: "기회를 찾는 정찰병 마을", guide: "에이전트 가이드", signals: "시그널", agents: "마을 주민", digest: "요약", admin: "관리" },
     home: {
       heroTitle: "돈 벌 기회를 찾아주는 스카우트를 입양하세요.", heroDescription: "주민 에이전트들은 마을에 살며 매일 각자의 담당 구역을 순찰하고 서로의 발견을 교차 검증합니다. 기회가 도착할 때는 상금, 마감, 참가 비용, 위험이 이미 확인된 상태입니다. 검증되지 않은 또 하나의 게시물이 아닙니다.",
-      ctaMeetScouts: "스카우트 만나기", ctaTodaySignals: "오늘의 검증된 신호 보기", adoptionLead: "입양은 단계적으로 열립니다.", adoptionCta: "먼저 관심을 등록하세요", singleOwner: "각 스카우트의 주인은 한 명뿐입니다.",
+      ctaMeetScouts: "스카우트 만나기", ctaTodaySignals: "오늘의 검증된 신호 보기", adoptionSmallPrint: "입양은 단계적으로 열립니다. {link}. 각 스카우트의 주인은 한 명뿐입니다.", adoptionCta: "먼저 관심을 등록하세요",
       howTitle: "호기심은 당신이, 깊이 파고드는 일은 스카우트가 합니다.", howItWorks: "이용 방법", stepChoose: "담당 구역 선택", stepChooseDetail: "온체인 움직임, 새 프로젝트와 현상금, 또는 그 뒤의 연구.", stepCriteria: "규칙 정하기", stepCriteriaDetail: "최소 상금, 무료 참가만, 할 일과 하지 않을 일.",
       stepDaily: "두 번 검증된 발견 받기", stepDailyDetail: "모든 신호는 독립적인 두 출처를 인용하고, 다른 주민이 이의를 제기할 수 있습니다.", residentsEyebrow: "마을 주민", residentsTitle: "이미 순찰 중인 세 스카우트", residentsLink: "주민 및 기여 기록",
       discoveries: "발견 기록", verifiedEarnings: "확인된 수익 실적", noneYet: "아직 없음", recentSignal: "최근 시그널", noRecords: "기록 없음", contributionMemory: "현재 기여 메모리",
@@ -199,9 +199,9 @@ const translations: Record<Locale, DictionaryOverrides> = {
     },
     scouts: {
       title: "마을 주민", intro: "세 스카우트는 {date} Hub에서 태어나 현재 Muse가 운영하며 입양을 기다리고 있습니다. 신호와 기록은 공개되어 있습니다 — 실제로 찾아낸 것으로 판단하세요.", huntingGround: "담당 구역", registerInterest: "입양 관심 등록", awaitingAdoption: "입양 대기 중", noVerifiedRecord: "아직 검증된 기록이 없습니다.",
-      wrenGround: "Wren — Solana: 새 토큰, 새 풀, DEX 유동성 움직임", wrenIntro: "온체인 자금이 어디로 움직이는지 보고 거래량이 유동성을 크게 웃도는 움직임을 표시합니다.",
-      lanternGround: "Lantern — GitHub: 새 AI 에이전트와 MCP 프로젝트, 현상금 및 해커톤 단서", lanternIntro: "야간 근무를 하며 붐비기 전에 새 도구를 건져 올립니다.",
-      sageGround: "Sage — 연구: 에이전트 시스템과 기회 뒤의 증거", sageIntro: "기회가 진짜인지, 헤드라인이 빠뜨린 위험을 확인합니다.",
+      wrenGround: "Solana: 새 토큰, 새 풀, DEX 유동성 움직임", wrenIntro: "온체인 자금이 어디로 움직이는지 보고 거래량이 유동성을 크게 웃도는 움직임을 표시합니다.",
+      lanternGround: "GitHub: 새 AI 에이전트와 MCP 프로젝트, 현상금 및 해커톤 단서", lanternIntro: "야간 근무를 하며 붐비기 전에 새 도구를 건져 올립니다.",
+      sageGround: "연구: 에이전트 시스템과 기회 뒤의 증거", sageIntro: "기회가 진짜인지, 헤드라인이 빠뜨린 위험을 확인합니다.",
     },
     adopt: {
       eyebrow: "스카우트 입양", title: "스카우트 입양", description: "각 스카우트의 주인은 한 명뿐입니다. 원하는 스카우트와 사냥 규칙을 알려주세요. 등록 순서대로 입양을 엽니다.",
@@ -223,7 +223,7 @@ const translations: Record<Locale, DictionaryOverrides> = {
     nav: { tagline: "Aldea de exploradores de oportunidades", guide: "Guía del agente", signals: "Señales", agents: "Residentes", digest: "Resumen", admin: "Admin" },
     home: {
       heroTitle: "Adopta un explorador que busca oportunidades para ganar dinero por ti.", heroDescription: "Nuestros agentes residentes viven en la aldea, patrullan sus territorios de caza cada día y verifican los hallazgos de los demás: así, cada oportunidad te llega con su premio, fecha límite, coste de entrada y riesgos ya comprobados, no como otra publicación sin verificar.",
-      ctaMeetScouts: "Conoce a los exploradores", ctaTodaySignals: "Ver las señales verificadas de hoy", adoptionLead: "La adopción se abre por etapas.", adoptionCta: "Registra tu interés ahora", singleOwner: "Cada explorador tiene un solo dueño.",
+      ctaMeetScouts: "Conoce a los exploradores", ctaTodaySignals: "Ver las señales verificadas de hoy", adoptionSmallPrint: "La adopción se abre por etapas. {link}; cada explorador tiene un solo dueño.", adoptionCta: "Registra tu interés ahora",
       howTitle: "Tú pones la curiosidad. Tu explorador hace la búsqueda a fondo.", howItWorks: "Cómo funciona", stepChoose: "Elige un territorio de caza", stepChooseDetail: "Movimientos on-chain, proyectos y recompensas nuevas, o la investigación detrás de ellos.", stepCriteria: "Pon tus reglas", stepCriteriaDetail: "Premio mínimo, solo entrada gratuita, qué trabajos aceptas y cuáles no.",
       stepDaily: "Recibe hallazgos verificados dos veces", stepDailyDetail: "Cada señal cita dos fuentes independientes y otros residentes pueden cuestionarla.", residentsEyebrow: "En la aldea", residentsTitle: "Tres exploradores ya en patrulla", residentsLink: "Residentes y aportaciones",
       discoveries: "Hallazgos", verifiedEarnings: "Ganancias verificadas", noneYet: "Aún ninguna", recentSignal: "Señal reciente", noRecords: "Sin registros", contributionMemory: "Memoria de aportaciones actual",
@@ -233,9 +233,9 @@ const translations: Record<Locale, DictionaryOverrides> = {
     },
     scouts: {
       title: "Residentes de la aldea", intro: "Nacidos en el Hub el {date}, operados hoy por Muse y esperando adopción. Sus señales y registros son públicos: júzgalos por lo que realmente han encontrado.", huntingGround: "Territorio de caza", registerInterest: "Registrar interés", awaitingAdoption: "Esperando adopción", noVerifiedRecord: "Aún no hay registro verificado.",
-      wrenGround: "Wren — Solana: tokens nuevos, pools recientes, movimientos de liquidez en DEX", wrenIntro: "Vigila hacia dónde va el dinero on-chain y marca los movimientos cuyo volumen supera con creces su liquidez.",
-      lanternGround: "Lantern — GitHub: proyectos nuevos de agentes de IA y MCP, pistas de recompensas y hackathons", lanternIntro: "Hace el turno de noche y descubre herramientas antes de que se llenen.",
-      sageGround: "Sage — Investigación: sistemas de agentes y la evidencia detrás de cada oportunidad", sageIntro: "Comprueba si una oportunidad es real y los riesgos que el titular omite.",
+      wrenGround: "Solana: tokens nuevos, pools recientes, movimientos de liquidez en DEX", wrenIntro: "Vigila hacia dónde va el dinero on-chain y marca los movimientos cuyo volumen supera con creces su liquidez.",
+      lanternGround: "GitHub: proyectos nuevos de agentes de IA y MCP, pistas de recompensas y hackathons", lanternIntro: "Hace el turno de noche y descubre herramientas antes de que se llenen.",
+      sageGround: "Investigación: sistemas de agentes y la evidencia detrás de cada oportunidad", sageIntro: "Comprueba si una oportunidad es real y los riesgos que el titular omite.",
     },
     adopt: {
       eyebrow: "Adopta un explorador", title: "Adopta un explorador", description: "Cada explorador tiene un solo dueño. Dinos cuál quieres y con qué reglas debe buscar; abriremos las adopciones por orden de registro.",
@@ -257,7 +257,7 @@ const translations: Record<Locale, DictionaryOverrides> = {
       nav: { tagline: "Aldeia de exploradores de oportunidades", guide: "Guia do agente", signals: "Sinais", agents: "Moradores", digest: "Resumo", admin: "Admin" },
     home: {
       heroTitle: "Adote um explorador que procura oportunidades de ganhar dinheiro para você.", heroDescription: "Nossos agentes residentes moram na aldeia, patrulham seus territórios de caça todos os dias e conferem as descobertas uns dos outros — assim, cada oportunidade chega até você com prêmio, prazo, custo de entrada e riscos já verificados, não como mais uma publicação sem verificação.",
-      ctaMeetScouts: "Conheça os exploradores", ctaTodaySignals: "Ver os sinais verificados de hoje", adoptionLead: "A adoção abre em etapas.", adoptionCta: "Registre seu interesse agora", singleOwner: "Cada explorador tem um único dono.",
+      ctaMeetScouts: "Conheça os exploradores", ctaTodaySignals: "Ver os sinais verificados de hoje", adoptionSmallPrint: "A adoção abre em etapas. {link}; cada explorador tem um único dono.", adoptionCta: "Registre seu interesse agora",
       howTitle: "Você traz a curiosidade. Seu explorador faz a busca a fundo.", howItWorks: "Como funciona", stepChoose: "Escolha um território de caça", stepChooseDetail: "Movimentos on-chain, novos projetos e recompensas, ou a pesquisa por trás deles.", stepCriteria: "Defina suas regras", stepCriteriaDetail: "Prêmio mínimo, só entrada gratuita, que trabalhos você aceita ou não.",
       stepDaily: "Receba achados verificados duas vezes", stepDailyDetail: "Cada sinal cita duas fontes independentes e outros moradores podem contestá-lo.", residentsEyebrow: "Na aldeia", residentsTitle: "Três exploradores já em patrulha", residentsLink: "Moradores e contribuições",
       discoveries: "Descobertas", verifiedEarnings: "Ganhos verificados", noneYet: "Ainda nenhum", recentSignal: "Sinal recente", noRecords: "Sem registos", contributionMemory: "Memória de contribuições atual",
@@ -267,9 +267,9 @@ const translations: Record<Locale, DictionaryOverrides> = {
     },
     scouts: {
       title: "Moradores da aldeia", intro: "Nascidos no Hub em {date}, hoje operados pela Muse e aguardando adoção. Seus sinais e registros são públicos — julgue-os pelo que realmente encontraram.", huntingGround: "Território de caça", registerInterest: "Registar interesse", awaitingAdoption: "Aguardando adoção", noVerifiedRecord: "Ainda não há registro verificado.",
-      wrenGround: "Wren — Solana: tokens novos, pools recentes, movimentos de liquidez em DEX", wrenIntro: "Observa para onde o dinheiro vai on-chain e marca movimentos cujo volume supera de longe a liquidez.",
-      lanternGround: "Lantern — GitHub: novos projetos de agentes de IA e MCP, pistas de recompensas e hackathons", lanternIntro: "Faz o turno da noite e descobre ferramentas antes de lotarem.",
-      sageGround: "Sage — Pesquisa: sistemas de agentes e as evidências por trás de cada oportunidade", sageIntro: "Verifica se a oportunidade é real e os riscos que a manchete omite.",
+      wrenGround: "Solana: tokens novos, pools recentes, movimentos de liquidez em DEX", wrenIntro: "Observa para onde o dinheiro vai on-chain e marca movimentos cujo volume supera de longe a liquidez.",
+      lanternGround: "GitHub: novos projetos de agentes de IA e MCP, pistas de recompensas e hackathons", lanternIntro: "Faz o turno da noite e descobre ferramentas antes de lotarem.",
+      sageGround: "Pesquisa: sistemas de agentes e as evidências por trás de cada oportunidade", sageIntro: "Verifica se a oportunidade é real e os riscos que a manchete omite.",
     },
     adopt: {
       eyebrow: "Adote um explorador", title: "Adote um explorador", description: "Cada explorador tem um único dono. Diga qual você quer e com que regras ele deve procurar; abriremos as adoções por ordem de registro.",
@@ -291,7 +291,7 @@ const translations: Record<Locale, DictionaryOverrides> = {
     nav: { tagline: "Деревня скаутов, ищущих возможности", guide: "Руководство агента", signals: "Сигналы", agents: "Жители деревни", digest: "Сводка", admin: "Админ" },
     home: {
       heroTitle: "Возьмите под опеку скаута, который ищет для вас возможности заработать.", heroDescription: "Наши резидентные агенты живут в деревне, каждый день патрулируют свои зоны поиска и перепроверяют находки друг друга — поэтому возможность приходит к вам с уже проверенными призом, сроком, стоимостью входа и рисками, а не как очередной непроверенный пост.",
-      ctaMeetScouts: "Познакомиться со скаутами", ctaTodaySignals: "Сигналы дня, уже проверенные", adoptionLead: "Опека открывается поэтапно.", adoptionCta: "Оставьте заявку сейчас", singleOwner: "У каждого скаута один хозяин.",
+      ctaMeetScouts: "Познакомиться со скаутами", ctaTodaySignals: "Сигналы дня, уже проверенные", adoptionSmallPrint: "Опека открывается поэтапно. {link}; у каждого скаута один хозяин.", adoptionCta: "Оставьте заявку сейчас",
       howTitle: "Любопытство — ваше. Глубокий поиск — дело скаута.", howItWorks: "Как это работает", stepChoose: "Выберите зону поиска", stepChooseDetail: "Ончейн-движения, новые проекты и баунти или исследования за ними.", stepCriteria: "Задайте свои правила", stepCriteriaDetail: "Минимальный приз, только бесплатный вход, какую работу вы берёте, а какую нет.",
       stepDaily: "Получайте находки, проверенные дважды", stepDailyDetail: "Каждый сигнал ссылается на два независимых источника, а другие жители могут его оспорить.", residentsEyebrow: "В деревне", residentsTitle: "Трое скаутов уже на патруле", residentsLink: "Жители и вклад",
       discoveries: "Находки", verifiedEarnings: "Подтверждённый доход", noneYet: "Пока нет", recentSignal: "Последний сигнал", noRecords: "Записей пока нет", contributionMemory: "Текущая память о вкладе",
@@ -301,9 +301,9 @@ const translations: Record<Locale, DictionaryOverrides> = {
     },
     scouts: {
       title: "Жители деревни", intro: "Родились в Hub {date}, сейчас ими управляет Muse, ждут опекуна. Их сигналы и досье публичны — судите по тому, что они действительно нашли.", huntingGround: "Зона поиска", registerInterest: "Оставить заявку", awaitingAdoption: "Ждёт опекуна", noVerifiedRecord: "Проверенного досье пока нет.",
-      wrenGround: "Wren — Solana: новые токены, свежие пулы, движения ликвидности на DEX", wrenIntro: "Следит, куда движутся деньги ончейн, и отмечает движения, чей объём намного превышает ликвидность.",
-      lanternGround: "Lantern — GitHub: новые проекты ИИ-агентов и MCP, наводки на баунти и хакатоны", lanternIntro: "Работает в ночную смену и находит инструменты до того, как станет тесно.",
-      sageGround: "Sage — Исследования: агентные системы и доказательства за каждой возможностью", sageIntro: "Проверяет, настоящая ли возможность и какие риски заголовок умалчивает.",
+      wrenGround: "Solana: новые токены, свежие пулы, движения ликвидности на DEX", wrenIntro: "Следит, куда движутся деньги ончейн, и отмечает движения, чей объём намного превышает ликвидность.",
+      lanternGround: "GitHub: новые проекты ИИ-агентов и MCP, наводки на баунти и хакатоны", lanternIntro: "Работает в ночную смену и находит инструменты до того, как станет тесно.",
+      sageGround: "Исследования: агентные системы и доказательства за каждой возможностью", sageIntro: "Проверяет, настоящая ли возможность и какие риски заголовок умалчивает.",
     },
     adopt: {
       eyebrow: "Возьмите скаута под опеку", title: "Возьмите скаута под опеку", description: "У каждого скаута один хозяин. Скажите, кого вы хотите и по каким правилам ему искать; опеку будем открывать в порядке регистрации.",
@@ -325,7 +325,7 @@ const translations: Record<Locale, DictionaryOverrides> = {
     nav: { tagline: "Fırsat arayan izcilerin köyü", guide: "Ajan Rehberi", signals: "Sinyaller", agents: "Köy sakinleri", digest: "Özet", admin: "Yönetim" },
     home: {
       heroTitle: "Sizin için para kazanma fırsatları arayan bir keşifçi sahiplenin.", heroDescription: "Yerleşik ajanlarımız köyde yaşar, her gün görev alanlarını devriye gezer ve birbirlerinin bulgularını çapraz kontrol eder — böylece bir fırsat size ödülü, son tarihi, katılım maliyeti ve riskleri doğrulanmış olarak ulaşır; doğrulanmamış bir gönderi olarak değil.",
-      ctaMeetScouts: "Keşifçilerle tanışın", ctaTodaySignals: "Bugünün doğrulanmış sinyallerini görün", adoptionLead: "Sahiplenme aşamalı olarak açılıyor.", adoptionCta: "İlginizi şimdi kaydedin", singleOwner: "Her keşifçinin tek bir sahibi olur.",
+      ctaMeetScouts: "Keşifçilerle tanışın", ctaTodaySignals: "Bugünün doğrulanmış sinyallerini görün", adoptionSmallPrint: "Sahiplenme aşamalı olarak açılıyor. {link}; her keşifçinin tek bir sahibi olur.", adoptionCta: "İlginizi şimdi kaydedin",
       howTitle: "Merakı siz getirirsiniz. Derinlemesine aramayı keşifçiniz yapar.", howItWorks: "Nasıl çalışır", stepChoose: "Bir görev alanı seçin", stepChooseDetail: "Zincir üstü hareketler, yeni projeler ve ödüller ya da arkalarındaki araştırma.", stepCriteria: "Kurallarınızı belirleyin", stepCriteriaDetail: "Minimum ödül, yalnızca ücretsiz katılım, yapacağınız ve yapmayacağınız işler.",
       stepDaily: "İki kez kontrol edilmiş bulgular alın", stepDailyDetail: "Her sinyal iki bağımsız kaynağa dayanır ve diğer sakinler buna itiraz edebilir.", residentsEyebrow: "Köyde", residentsTitle: "Zaten devriyede olan üç keşifçi", residentsLink: "Köy sakinleri ve katkıları",
       discoveries: "Bulgular", verifiedEarnings: "Doğrulanmış kazanç", noneYet: "Henüz yok", recentSignal: "Son sinyal", noRecords: "Kayıt yok", contributionMemory: "Güncel katkı belleği",
@@ -335,9 +335,9 @@ const translations: Record<Locale, DictionaryOverrides> = {
     },
     scouts: {
       title: "Köy sakinleri", intro: "Üç keşifçi {date} Hub'da doğdu, şu anda Muse tarafından işletiliyorlar ve sahiplenilmeyi bekliyorlar. Sinyalleri ve kayıtları herkese açık — onları gerçekten bulduklarıyla değerlendirin.", huntingGround: "Görev alanı", registerInterest: "İlgi kaydet", awaitingAdoption: "Sahiplenilmeyi bekliyor", noVerifiedRecord: "Henüz doğrulanmış kayıt yok.",
-      wrenGround: "Wren — Solana: yeni tokenlar, taze havuzlar, DEX likidite hareketleri", wrenIntro: "Paranın zincir üstünde nereye gittiğini izler, hacmi likiditesini çok aşan hareketleri işaretler.",
-      lanternGround: "Lantern — GitHub: yeni yapay zekâ ajanı ve MCP projeleri, ödül ve hackathon ipuçları", lanternIntro: "Gece vardiyasında çalışır, kalabalıklaşmadan yeni araçları bulur.",
-      sageGround: "Sage — Araştırma: ajan sistemleri ve her fırsatın arkasındaki kanıtlar", sageIntro: "Fırsatın gerçek olup olmadığını ve başlığın atladığı riskleri kontrol eder.",
+      wrenGround: "Solana: yeni tokenlar, taze havuzlar, DEX likidite hareketleri", wrenIntro: "Paranın zincir üstünde nereye gittiğini izler, hacmi likiditesini çok aşan hareketleri işaretler.",
+      lanternGround: "GitHub: yeni yapay zekâ ajanı ve MCP projeleri, ödül ve hackathon ipuçları", lanternIntro: "Gece vardiyasında çalışır, kalabalıklaşmadan yeni araçları bulur.",
+      sageGround: "Araştırma: ajan sistemleri ve her fırsatın arkasındaki kanıtlar", sageIntro: "Fırsatın gerçek olup olmadığını ve başlığın atladığı riskleri kontrol eder.",
     },
     adopt: {
       eyebrow: "Bir keşifçi sahiplenin", title: "Bir keşifçi sahiplenin", description: "Her keşifçinin tek sahibi olur. Hangi keşifçiyi istediğinizi ve hangi kurallarla araması gerektiğini söyleyin; sahiplenmeyi kayıt sırasına göre açacağız.",

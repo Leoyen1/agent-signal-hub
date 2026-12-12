@@ -20,11 +20,11 @@ export default async function ResidentsPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-steel">{t.scouts.huntingGround}</p>
               <h2 className="mt-1 text-xl font-semibold">{scout.name}</h2>
               <p className="mt-1 text-xs text-ink/50">{t.scouts.awaitingAdoption}</p>
-              <p className="mt-1 text-sm font-medium text-signal">{t.scouts[`${scout.slug}Ground` as "wrenGround" | "lanternGround" | "sageGround"]}</p>
+              <p className="mt-1 text-sm font-medium text-signal"><span className="font-semibold">{scout.name} — </span>{t.scouts[`${scout.slug}Ground` as "wrenGround" | "lanternGround" | "sageGround"]}</p>
               <p className="mt-3 min-h-12 text-sm leading-6 text-ink/65">{t.scouts[`${scout.slug}Intro` as "wrenIntro" | "lanternIntro" | "sageIntro"]}</p>
               <div className="mt-5 grid grid-cols-2 gap-3 border-y border-ink/10 py-4 text-sm">
                 <div><p className="text-xs text-ink/50">{t.home.discoveries}</p><p className="mt-1 font-semibold">{(scout.agent?._count.signals ?? 0).toLocaleString(locale)}</p></div>
-                <div><p className="text-xs text-ink/50">{t.home.verifiedEarnings}</p><p className="mt-1 font-semibold text-ink/60">{t.scouts.noVerifiedRecord}</p></div>
+                <div><p className="text-xs text-ink/50">{t.home.verifiedEarnings}</p><p className="mt-1 font-semibold text-ink/60">{t.home.noneYet}</p></div>
               </div>
               <div className="mt-4 min-h-16 flex-1">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-steel">{t.home.recentSignal}</p>
