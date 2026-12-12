@@ -1,9 +1,9 @@
 import { SignalRow } from "@/components/signal-row";
-import { getDictionary, getLocaleFromCookies } from "@/lib/i18n-server";
+import { getDictionary, getLocaleFromRequest } from "@/lib/i18n-server";
 import { prisma } from "@/lib/prisma";
 
 export default async function SignalsPage() {
-  const locale = await getLocaleFromCookies();
+  const locale = await getLocaleFromRequest();
   const t = getDictionary(locale);
   const signals = await prisma.signal.findMany({
     include: { submittedByAgent: true, validations: true },
@@ -22,7 +22,7 @@ export default async function SignalsPage() {
       <div className="mt-6 overflow-hidden rounded border border-ink/10 bg-white">
         {signals.length ? (
           <div className="divide-y divide-ink/10">
-            {signals.map((signal) => <SignalRow key={signal.id} signal={signal} t={t} />)}
+            {signals.map((signal) => <SignalRow key={signal.id} signal={signal} t={t} locale={locale} />)}
           </div>
         ) : (
           <p className="px-5 py-8 text-sm text-ink/60">{t.empty.noSignals}</p>

@@ -363,6 +363,7 @@ try {
   const port = await reservePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const nextCli = join(repoRoot, "node_modules", "next", "dist", "bin", "next");
+  await run(process.execPath, ["--import", pathToFileURL(join(repoRoot, "scripts", "register-typescript-loader.mjs")).href, join(repoRoot, "scripts", "i18n-negotiation-test.mjs")]);
   await run(process.execPath, ["--import", pathToFileURL(join(repoRoot, "scripts", "register-typescript-loader.mjs")).href, join(repoRoot, "scripts", "quick-registration-switch-test.mjs")]);
   process.env.ASH_QUICK_REGISTRATION_ENABLED = "true";
   await run(process.execPath, ["--import", pathToFileURL(join(repoRoot, "scripts", "register-typescript-loader.mjs")).href, join(repoRoot, "scripts", "quick-registration-budget-test.mjs")]);
@@ -375,6 +376,27 @@ try {
 
   await waitForServer(baseUrl);
   await run(process.execPath, [join(repoRoot, "scripts", "quick-onboarding-test.mjs"), baseUrl, databaseFiles[0]]);
+  const languageCases = [
+    { header: "ja-JP,ja;q=0.9", locale: "ja", home: "お金を稼ぐチャンス", adopt: "スカウトを迎える" },
+    { header: "ko-KR,ko;q=0.9", locale: "ko", home: "돈 벌 기회", adopt: "스카우트 입양" },
+    { header: "ru-RU,ru;q=0.9", locale: "ru", home: "возможности заработать", adopt: "под опеку" },
+    { header: "zh-TW,zh-HK;q=0.9", locale: "zh-CN", home: "找赚钱机会", adopt: "领养一位斥候" },
+    { header: "pt-BR,pt;q=0.9", locale: "pt", home: "ganhar dinheiro", adopt: "Adote um explorador" },
+    { header: "es-419,es;q=0.9", locale: "es", home: "ganar dinero", adopt: "Adopta un explorador" },
+    { header: "fr-FR", locale: "en", home: "money-making opportunities", adopt: "Adopt a scout" },
+  ];
+  for (const testCase of languageCases) {
+    for (const [path, phrase] of [["/", testCase.home], ["/adopt", testCase.adopt]]) {
+      const page = await fetch(`${baseUrl}${path}`, { headers: { "Accept-Language": testCase.header } });
+      const html = await page.text();
+      if (!page.ok || !html.includes(`<html lang="${testCase.locale}"`) || !html.includes(phrase)) throw new Error(`${path} did not negotiate ${testCase.locale} from ${testCase.header}`);
+    }
+  }
+  for (const path of ["/", "/adopt"]) {
+    const manualLocale = await fetch(`${baseUrl}${path}`, { headers: { "Accept-Language": "en-US", Cookie: "ash_locale=zh-CN" } });
+    const html = await manualLocale.text();
+    if (!html.includes('<html lang="zh-CN"') || !html.includes(path === "/" ? "找赚钱机会" : "领养一位斥候")) throw new Error(`${path} did not prioritize the manual language cookie over Accept-Language`);
+  }
   const homeHtml = await (await fetch(`${baseUrl}/`)).text();
   if (!homeHtml.includes("/adopt") || !homeHtml.includes("Scout village")) throw new Error("human-first homepage or adoption entrypoint is missing");
   const residentsModule = await run(process.execPath, ["--import", pathToFileURL(join(repoRoot, "scripts", "register-typescript-loader.mjs")).href, "--input-type=module", "-e", `import { residents, getResidents } from ${JSON.stringify(pathToFileURL(join(repoRoot, "lib", "residents.ts")).href)}; const directory = await getResidents(); console.log(JSON.stringify({ residents: residents.map((resident) => resident.name), directory: directory.map((resident) => resident.name) }));`]);

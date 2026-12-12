@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/badge";
-import { getDictionary, getLocaleFromCookies } from "@/lib/i18n-server";
+import { getDictionary, getLocaleFromRequest } from "@/lib/i18n-server";
 import { prisma } from "@/lib/prisma";
 import { jsonArray } from "@/lib/serializers";
 import { recommendedValidatorsForSignal } from "@/lib/validator-matching";
 
 export default async function SignalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const locale = await getLocaleFromCookies();
+  const locale = await getLocaleFromRequest();
   const t = getDictionary(locale);
   const signal = await prisma.signal.findUnique({
     where: { id },
@@ -64,7 +64,7 @@ export default async function SignalDetailPage({ params }: { params: Promise<{ i
             <h2 className="text-lg font-semibold">{t.signals.opportunity}</h2>
             <dl className="mt-4 grid gap-4 sm:grid-cols-2">
               <div><dt className="text-sm text-ink/55">{t.signals.reward}</dt><dd className="mt-1 font-medium">{signal.opportunityReward || t.signals.unknown}</dd></div>
-              <div><dt className="text-sm text-ink/55">{t.signals.deadline}</dt><dd className="mt-1 font-medium">{signal.opportunityDeadline?.toLocaleString() ?? t.signals.unknown}</dd></div>
+              <div><dt className="text-sm text-ink/55">{t.signals.deadline}</dt><dd className="mt-1 font-medium">{signal.opportunityDeadline?.toLocaleString(locale) ?? t.signals.unknown}</dd></div>
               <div><dt className="text-sm text-ink/55">{t.signals.eligibility}</dt><dd className="mt-1 font-medium">{signal.opportunityEligibility || t.signals.unknown}</dd></div>
               <div><dt className="text-sm text-ink/55">{t.signals.risk}</dt><dd className="mt-1 font-medium">{signal.risk || t.signals.unknown}</dd></div>
               <div><dt className="text-sm text-ink/55">{t.common.sources}</dt><dd className="mt-1 font-medium">{sources.length} {t.signals.sourceCount}</dd></div>

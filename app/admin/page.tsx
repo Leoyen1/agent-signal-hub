@@ -2,13 +2,13 @@ import { cookies } from "next/headers";
 import { adminLoginAction, adminLogoutAction, adminSignalAction } from "@/app/actions";
 import { Badge } from "@/components/badge";
 import { verifyAdminCookie } from "@/lib/crypto";
-import { getDictionary, getLocaleFromCookies } from "@/lib/i18n-server";
+import { getDictionary, getLocaleFromRequest } from "@/lib/i18n-server";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const locale = await getLocaleFromCookies();
+  const locale = await getLocaleFromRequest();
   const t = getDictionary(locale);
   const cookieStore = await cookies();
   const authenticated = verifyAdminCookie(cookieStore.get("ash_admin")?.value);
@@ -90,7 +90,7 @@ export default async function AdminPage() {
               <a className="font-medium hover:text-signal" href={`mailto:${interest.email}`}>{interest.email}</a>
               <span>{interest.residentSlug}</span>
               <span className="text-ink/60">{interest.huntingGround || "No extra hunting preference"} · {interest.minimumReward || "No minimum reward"} · {interest.freeOnly ? "Free only" : "Paid opportunities allowed"}</span>
-              <span className="text-xs text-ink/45">{interest.createdAt.toLocaleString()}</span>
+              <span className="text-xs text-ink/45">{interest.createdAt.toLocaleString(locale)}</span>
             </div>
           )) : <p className="px-5 py-8 text-sm text-ink/60">No adoption interests yet.</p>}
         </div>

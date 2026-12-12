@@ -15,7 +15,7 @@ export function LanguageSwitcher({ activeLocale }: { activeLocale: Locale }) {
         defaultValue={activeLocale}
         onChange={(event) => event.currentTarget.form?.requestSubmit()}
         className="bg-transparent text-sm outline-none"
-        aria-label="Language"
+        aria-label={t.common.language}
       >
         {locales.map((locale) => (
           <option key={locale} value={locale}>

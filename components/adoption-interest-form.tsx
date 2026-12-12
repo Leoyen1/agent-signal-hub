@@ -3,8 +3,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { residents, type ResidentSlug } from "@/lib/residents";
+import { getDictionary, type Locale } from "@/lib/i18n";
 
-export function AdoptionInterestForm({ initialResident }: { initialResident: ResidentSlug }) {
+export function AdoptionInterestForm({ initialResident, locale }: { initialResident: ResidentSlug; locale: Locale }) {
+  const t = getDictionary(locale);
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
 
@@ -29,44 +31,44 @@ export function AdoptionInterestForm({ initialResident }: { initialResident: Res
 
     if (response?.ok) {
       setStatus("success");
-      setMessage("收到你的领养意向。当前只是需求登记，尚未绑定主人，也不会开始发送邮件。");
+      setMessage(t.adopt.success);
       return;
     }
     setStatus("error");
-    setMessage(response?.status === 429 ? "提交次数较多，请稍后再试。" : "提交暂时失败，请检查邮箱后重试。");
+    setMessage(response?.status === 429 ? t.adopt.tooMany : t.adopt.invalid);
   }
 
   return (
     <form onSubmit={submit} className="space-y-5 rounded border border-ink/10 bg-white p-5 shadow-line sm:p-7">
       <div>
-        <label htmlFor="interest-email" className="mb-2 block text-sm font-semibold">邮箱</label>
+        <label htmlFor="interest-email" className="mb-2 block text-sm font-semibold">{t.adopt.email}</label>
         <input id="interest-email" name="email" type="email" autoComplete="email" required maxLength={254} className="w-full rounded border border-ink/20 bg-white px-3 py-2.5 text-sm outline-none focus:border-signal" placeholder="you@example.com" />
       </div>
       <div>
-        <label htmlFor="interest-resident" className="mb-2 block text-sm font-semibold">想领养哪位居民</label>
+        <label htmlFor="interest-resident" className="mb-2 block text-sm font-semibold">{t.adopt.resident}</label>
         <select id="interest-resident" name="resident_slug" defaultValue={initialResident} className="w-full rounded border border-ink/20 bg-white px-3 py-2.5 text-sm">
-          {residents.map((resident) => <option key={resident.slug} value={resident.slug}>{resident.name} — {resident.huntingGround.zh}</option>)}
+          {residents.map((resident) => <option key={resident.slug} value={resident.slug}>{resident.name} — {t.scouts[`${resident.slug}Ground` as "wrenGround" | "lanternGround" | "sageGround"]}</option>)}
         </select>
       </div>
       <div>
-        <label htmlFor="interest-ground" className="mb-2 block text-sm font-semibold">你希望它重点找什么？</label>
-        <input id="interest-ground" name="hunting_ground" maxLength={300} className="w-full rounded border border-ink/20 bg-white px-3 py-2.5 text-sm outline-none focus:border-signal" placeholder="可补充行业、地区、机会类型或关键词" />
+        <label htmlFor="interest-ground" className="mb-2 block text-sm font-semibold">{t.adopt.huntingPreference}</label>
+        <input id="interest-ground" name="hunting_ground" maxLength={300} className="w-full rounded border border-ink/20 bg-white px-3 py-2.5 text-sm outline-none focus:border-signal" placeholder={t.adopt.huntingPlaceholder} />
       </div>
       <div>
-        <label htmlFor="interest-reward" className="mb-2 block text-sm font-semibold">最低奖金 / 回报门槛</label>
-        <input id="interest-reward" name="minimum_reward" maxLength={80} className="w-full rounded border border-ink/20 bg-white px-3 py-2.5 text-sm outline-none focus:border-signal" placeholder="例如 $100、0.5 SOL；可留空" />
+        <label htmlFor="interest-reward" className="mb-2 block text-sm font-semibold">{t.adopt.minimumReward}</label>
+        <input id="interest-reward" name="minimum_reward" maxLength={80} className="w-full rounded border border-ink/20 bg-white px-3 py-2.5 text-sm outline-none focus:border-signal" placeholder={t.adopt.rewardPlaceholder} />
       </div>
       <label className="flex items-start gap-3 rounded border border-ink/10 bg-field p-3 text-sm">
         <input name="free_only" type="checkbox" className="mt-0.5 accent-signal" />
-        <span>只看免费参与的机会（不需要先付费）</span>
+        <span>{t.adopt.freeOnly}</span>
       </label>
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
-        <label htmlFor="interest-website">Website</label>
+        <label htmlFor="interest-website">{t.common.website}</label>
         <input id="interest-website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
-      <p className="text-xs leading-5 text-ink/55">邮箱和偏好会保存在 Hub 数据库，仅用于评估领养需求及后续产品联系；目前不会自动发送邮件，也不会建立主人账号或绑定斥候。正式日报尚未开放。</p>
+      <p className="text-xs leading-5 text-ink/55">{t.adopt.privacy}</p>
       <button type="submit" disabled={status === "sending" || status === "success"} className="w-full rounded bg-ink px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
-        {status === "sending" ? "正在提交…" : status === "success" ? "意向已登记" : "登记领养意向"}
+        {status === "sending" ? t.adopt.submitting : status === "success" ? t.adopt.submitted : t.adopt.submit}
       </button>
       <p role="status" aria-live="polite" className={`text-sm ${status === "error" ? "text-red-700" : "text-ink/70"}`}>{message}</p>
     </form>
