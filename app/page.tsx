@@ -11,6 +11,7 @@ export default async function HomePage() {
   const latestSignalDate = stats.last_signal_at
     ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(stats.last_signal_at))
     : t.home.none;
+  const [adoptionLeadBeforeLink, adoptionLeadAfterLink = ""] = t.home.adoptionSmallPrint.split("{link}");
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -31,7 +32,7 @@ export default async function HomePage() {
               {t.home.ctaTodaySignals}
             </Link>
           </div>
-          <p className="mt-3 text-xs text-ink/50">{t.home.adoptionSmallPrint.replace("{link}", "")} <Link href="/adopt" className="underline">{t.home.adoptionCta}</Link></p>
+          <p className="mt-3 text-xs text-ink/50">{adoptionLeadBeforeLink}<Link href="/adopt" className="underline">{t.home.adoptionCta}</Link>{adoptionLeadAfterLink}</p>
         </div>
         <div className="rounded border border-ink/10 bg-field p-5 sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-steel">{t.home.howTitle}</p>
