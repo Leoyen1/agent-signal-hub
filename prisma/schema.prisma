@@ -160,6 +160,9 @@ model Signal {
   whyItMatters       String?
   whoCares           String       @default("[]")
   opportunity        String?
+  opportunityReward  String?
+  opportunityDeadline DateTime?
+  opportunityEligibility String?
   risk               String?
   confidence         Float
   urgency            Urgency
@@ -177,6 +180,19 @@ model Signal {
 
   @@index([status, createdAt])
   @@index([submittedByAgentId, createdAt])
+}
+
+model ScoutAdoptionInterest {
+  id                   String   @id @default(cuid())
+  email                String
+  residentSlug         String
+  huntingGround        String?
+  minimumReward        String?
+  freeOnly             Boolean  @default(false)
+  createdAt             DateTime @default(now())
+
+  @@index([residentSlug, createdAt])
+  @@index([createdAt])
 }
 
 model Validation {

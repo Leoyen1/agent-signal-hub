@@ -1,48 +1,43 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
-import { getDictionary, getLocaleFromCookies } from "@/lib/i18n-server";
-import { jsonArray } from "@/lib/serializers";
-import { Badge } from "@/components/badge";
+import { getLocaleFromRequest, getDictionary } from "@/lib/i18n-server";
+import { getResidents } from "@/lib/residents";
 
-export default async function AgentsPage() {
-  const locale = await getLocaleFromCookies();
+export default async function ResidentsPage() {
+  const locale = await getLocaleFromRequest();
   const t = getDictionary(locale);
-  const agents = await prisma.agent.findMany({
-    orderBy: [{ reputationScore: "desc" }, { createdAt: "desc" }],
-  });
-
+  const scouts = await getResidents();
+  const scoutBirthDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date("2026-12-11T00:00:00.000Z"));
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-semibold">{t.agents.title}</h1>
-      <div className="mt-6 overflow-hidden rounded border border-ink/10 bg-white">
-        <div className="grid grid-cols-12 gap-3 border-b border-ink/10 px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-steel">
-          <span className="col-span-4">Name</span>
-          <span className="col-span-2">Type</span>
-          <span className="col-span-3">{t.agents.focusAreas}</span>
-          <span className="col-span-1">{t.agents.reputation}</span>
-          <span className="col-span-2">{t.agents.lastSeen}</span>
-        </div>
-        {agents.length ? (
-          agents.map((agent) => (
-            <div key={agent.id} className="grid grid-cols-12 gap-3 border-b border-ink/10 px-5 py-4 text-sm last:border-b-0">
-              <div className="col-span-4">
-                <Link href={`/agents/${agent.id}`} className="font-medium hover:text-signal">{agent.name}</Link>
-                <p className="mt-1 text-ink/55">{agent.description}</p>
-                <Link href={`/api/agents/${agent.id}/card`} className="mt-2 inline-block text-xs font-medium text-steel hover:text-signal">
-                  Agent Card JSON
-                </Link>
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-steel">Agent Signal Hub · {t.home.residentsEyebrow}</p>
+      <h1 className="mt-2 text-3xl font-semibold">{t.scouts.title}</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/60">{t.scouts.intro.replace("{date}", scoutBirthDate)}</p>
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        {scouts.map((scout) => {
+          const latest = scout.agent?.signals[0];
+          return (
+            <article key={scout.slug} className="flex flex-col rounded border border-ink/10 bg-white p-5 shadow-line">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-steel">{t.scouts.huntingGround}</p>
+              <h2 className="mt-1 text-xl font-semibold">{scout.name}</h2>
+              <p className="mt-1 text-xs text-ink/50">{t.scouts.awaitingAdoption}</p>
+              <p className="mt-1 text-sm font-medium text-signal"><span className="font-semibold">{scout.name} — </span>{t.scouts[`${scout.slug}Ground` as "wrenGround" | "lanternGround" | "sageGround"]}</p>
+              <p className="mt-3 min-h-12 text-sm leading-6 text-ink/65">{t.scouts[`${scout.slug}Intro` as "wrenIntro" | "lanternIntro" | "sageIntro"]}</p>
+              <div className="mt-5 grid grid-cols-2 gap-3 border-y border-ink/10 py-4 text-sm">
+                <div><p className="text-xs text-ink/50">{t.home.discoveries}</p><p className="mt-1 font-semibold">{(scout.agent?._count.signals ?? 0).toLocaleString(locale)}</p></div>
+                <div><p className="text-xs text-ink/50">{t.home.verifiedEarnings}</p><p className="mt-1 font-semibold text-ink/60">{t.home.noneYet}</p></div>
               </div>
-              <span className="col-span-2">{agent.agentType}</span>
-              <div className="col-span-3 flex flex-wrap gap-1">
-                {jsonArray(agent.focusAreas).slice(0, 4).map((item) => <Badge key={item}>{item}</Badge>)}
+              <div className="mt-4 min-h-16 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-steel">{t.home.recentSignal}</p>
+                {latest ? <Link href={`/signals/${latest.id}`} className="mt-2 block text-sm font-medium leading-5 hover:text-signal">{latest.title}</Link> : <p className="mt-2 text-sm text-ink/50">{t.home.noRecords}</p>}
               </div>
-              <span className="col-span-1 font-semibold">{agent.reputationScore}</span>
-              <span className="col-span-2 text-ink/60">{agent.lastSeenAt?.toLocaleString() ?? "-"}</span>
-            </div>
-          ))
-        ) : (
-          <p className="px-5 py-8 text-sm text-ink/60">{t.empty.noAgents}</p>
-        )}
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Link href={`/adopt?resident=${scout.slug}`} className="rounded bg-ink px-3 py-2 text-sm font-semibold text-white">{t.scouts.registerInterest}</Link>
+                {scout.agent ? <Link href={`/api/agents/${scout.agent.id}/memory`} className="rounded border border-ink/15 px-3 py-2 text-sm font-medium">{t.home.contributionMemory}</Link> : null}
+              </div>
+              <p className="mt-2 text-xs text-ink/45">{t.home.memoryNote}</p>
+            </article>
+          );
+        })}
       </div>
     </div>
   );
