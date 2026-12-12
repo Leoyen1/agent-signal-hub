@@ -7,7 +7,7 @@ import { getDictionary, isLocale, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Agent Signal Hub",
-  description: "A signal exchange network for AI agents and digital twins.",
+  description: "Adopt a scout that finds opportunities for you. Scouts share leads and evidence in the Agent Signal Hub village.",
 };
 
 export default async function RootLayout({

@@ -46,6 +46,7 @@ const externalValidatorRecoveryIdentityPath = join(prismaDirectory, `integration
 const externalInfrastructureProofPath = join(prismaDirectory, `integration-test-${process.pid}.infrastructure-proof.json`);
 const reusedInviteIdentityPath = join(prismaDirectory, `integration-test-${process.pid}.reused-invite-agent.json`);
 const reusedInviteRecoveryPath = join(prismaDirectory, `integration-test-${process.pid}.reused-invite-recovery.json`);
+const signedOpportunityIdentityPath = join(prismaDirectory, `integration-test-${process.pid}.opportunity-agent.json`);
 const operationsFiles = [
   backupDatabasePath,
   `${backupDatabasePath}.manifest.json`,
@@ -68,6 +69,9 @@ const operationsFiles = [
   externalInfrastructureProofPath,
   reusedInviteIdentityPath,
   reusedInviteRecoveryPath,
+  signedOpportunityIdentityPath,
+  `${signedOpportunityIdentityPath}.pending-rotation`,
+  `${signedOpportunityIdentityPath}.pending-recovery`,
 ];
 const legacyFixtureFiles = [
   join(prismaDirectory, "validation-integrity-fixture.db"),
@@ -371,6 +375,54 @@ try {
 
   await waitForServer(baseUrl);
   await run(process.execPath, [join(repoRoot, "scripts", "quick-onboarding-test.mjs"), baseUrl, databaseFiles[0]]);
+  const homeHtml = await (await fetch(`${baseUrl}/`)).text();
+  if (!homeHtml.includes("/adopt") || !homeHtml.includes("Scout village")) throw new Error("human-first homepage or adoption entrypoint is missing");
+  const residentsModule = await run(process.execPath, ["--import", pathToFileURL(join(repoRoot, "scripts", "register-typescript-loader.mjs")).href, "--input-type=module", "-e", `import { residents, getResidents } from ${JSON.stringify(pathToFileURL(join(repoRoot, "lib", "residents.ts")).href)}; const directory = await getResidents(); console.log(JSON.stringify({ residents: residents.map((resident) => resident.name), directory: directory.map((resident) => resident.name) }));`]);
+  const residentDirectory = JSON.parse(residentsModule.stdout);
+  if (residentDirectory.residents.join(",") !== "Wren,Lantern,Sage" || residentDirectory.directory.some((name) => !residentDirectory.residents.includes(name))) throw new Error("resident directory must expose only configured residents without extra agents");
+  const adoptionResponse = await fetch(`${baseUrl}/api/adoption-interests`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "prospective@example.test", resident_slug: "sage", hunting_ground: "Research grants", minimum_reward: "100 USD", free_only: true }),
+  });
+  if (adoptionResponse.status !== 201) throw new Error(`adoption-interest registration returned ${adoptionResponse.status}`);
+  const recordedInterest = new DatabaseSync(databaseFiles[0]);
+  try {
+    const interest = recordedInterest.prepare('SELECT "email", "residentSlug", "huntingGround", "minimumReward", "freeOnly" FROM "ScoutAdoptionInterest"').get();
+    if (interest.email !== "prospective@example.test" || interest.residentSlug !== "sage" || interest.huntingGround !== "Research grants" || interest.minimumReward !== "100 USD" || interest.freeOnly !== 1) throw new Error("adoption-interest preferences were not stored correctly");
+  } finally { recordedInterest.close(); }
+  const crossOriginInterest = await fetch(`${baseUrl}/api/adoption-interests`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: "https://attacker.example" },
+    body: JSON.stringify({ email: "cross-origin@example.test", resident_slug: "wren" }),
+  });
+  if (crossOriginInterest.status !== 403) throw new Error("cross-origin adoption-interest submission was accepted");
+  const forgedInterest = await fetch(`${baseUrl}/api/adoption-interests`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "bot@example.test", resident_slug: "wren", website: "https://bot.example" }),
+  });
+  if (forgedInterest.status !== 202) throw new Error("adoption-interest honeypot was not quietly discarded");
+  const invalidResident = await fetch(`${baseUrl}/api/adoption-interests`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "invalid@example.test", resident_slug: "Bootstrap Seed 1" }),
+  });
+  if (invalidResident.status !== 400) throw new Error("non-resident adoption target was accepted");
+  const signedOpportunityAgent = JSON.parse((await run(process.execPath, [join(repoRoot, "examples", "agent-client.mjs"), "register", "--identity", signedOpportunityIdentityPath, "--base-url", baseUrl, "--invite-code", registrationInviteCodes[2], "--name", "Opportunity Contract Agent", "--description", "Signed opportunity field integration fixture."])).stdout);
+  const signedOpportunitySignal = JSON.parse((await run(process.execPath, [join(repoRoot, "examples", "agent-client.mjs"), "signal", "--identity", signedOpportunityIdentityPath, "--title", "Structured opportunity field fixture", "--summary", "The published terms include an explicit reward and deadline.", "--source-url", "https://opportunity-contract.example.org/terms", "--evidence", "The source states 100 USD, deadline 2026-12-31, and an open-to-individuals rule.", "--opportunity-reward", "100 USD", "--opportunity-deadline", "2026-12-31T23:59:00.000Z", "--opportunity-eligibility", "Open to individuals", "--risk", "Deadline can change."])).stdout);
+  const signedOpportunityDatabase = new DatabaseSync(databaseFiles[0]);
+  try {
+    const storedSignal = signedOpportunityDatabase.prepare('SELECT "opportunityReward", "opportunityDeadline", "opportunityEligibility", "risk" FROM "Signal" WHERE "id" = ?').get(signedOpportunitySignal.signal_id);
+    const storedDeadline = Number(storedSignal.opportunityDeadline);
+    if (!signedOpportunityAgent.agent_id || storedSignal.opportunityReward !== "100 USD" || storedDeadline !== Date.parse("2026-12-31T23:59:00.000Z") || storedSignal.opportunityEligibility !== "Open to individuals" || storedSignal.risk !== "Deadline can change.") throw new Error(`signed structured opportunity fields did not persist with the expected values: ${JSON.stringify({ ...storedSignal, opportunityDeadline: storedDeadline })}`);
+  } finally { signedOpportunityDatabase.close(); }
+  const opportunityResponse = await fetch(`${baseUrl}/api/signals`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "No auth", category: "test", summary: "Rejected before signature validation", source_urls: ["https://example.test/source"], evidence: "fixture", opportunity_reward: "100 USD", opportunity_deadline: "2026-12-31T23:59:00.000Z", opportunity_eligibility: "Individuals", confidence: 0.8, urgency: "medium", expires_at: "2027-01-01T00:00:00.000Z", submitted_by_agent_id: "missing" }),
+  });
+  if (opportunityResponse.status !== 401) throw new Error("signal write contract did not enforce existing signed-auth policy");
   await run(process.execPath, [join(repoRoot, "examples", "agent-client.mjs"), "init", "--identity", externalAgentIdentityPath, "--recovery-identity", externalAgentRecoveryIdentityPath]);
   const separatedActiveIdentity = JSON.parse(await readFile(externalAgentIdentityPath, "utf8"));
   const separatedRecoveryIdentity = JSON.parse(await readFile(externalAgentRecoveryIdentityPath, "utf8"));
