@@ -5,6 +5,8 @@ import { verifyAdminCookie } from "@/lib/crypto";
 import { getDictionary, getLocaleFromCookies } from "@/lib/i18n-server";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminPage() {
   const locale = await getLocaleFromCookies();
   const t = getDictionary(locale);
@@ -25,7 +27,7 @@ export default async function AdminPage() {
     );
   }
 
-  const [signals, agents] = await Promise.all([
+  const [signals, agents, adoptionInterests] = await Promise.all([
     prisma.signal.findMany({
       where: {
         OR: [{ status: "disputed" }, { validations: { some: { verdict: "mark_low_quality" } } }, { status: "active" }],
@@ -35,6 +37,7 @@ export default async function AdminPage() {
       take: 50,
     }),
     prisma.agent.findMany({ orderBy: { createdAt: "desc" }, take: 25 }),
+    prisma.scoutAdoptionInterest.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
   ]);
 
   return (
@@ -74,6 +77,22 @@ export default async function AdminPage() {
               </div>
             </div>
           ))}
+        </div>
+      </section>
+      <section className="mt-6 rounded border border-ink/10 bg-white">
+        <div className="border-b border-ink/10 px-5 py-4">
+          <h2 className="text-xl font-semibold">Scout adoption interest ({adoptionInterests.length})</h2>
+          <p className="mt-1 text-sm text-ink/60">Private submissions; no owner binding or email delivery is active.</p>
+        </div>
+        <div className="divide-y divide-ink/10">
+          {adoptionInterests.length ? adoptionInterests.map((interest) => (
+            <div key={interest.id} className="grid gap-2 px-5 py-4 text-sm sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center">
+              <a className="font-medium hover:text-signal" href={`mailto:${interest.email}`}>{interest.email}</a>
+              <span>{interest.residentSlug}</span>
+              <span className="text-ink/60">{interest.huntingGround || "No extra hunting preference"} · {interest.minimumReward || "No minimum reward"} · {interest.freeOnly ? "Free only" : "Paid opportunities allowed"}</span>
+              <span className="text-xs text-ink/45">{interest.createdAt.toLocaleString()}</span>
+            </div>
+          )) : <p className="px-5 py-8 text-sm text-ink/60">No adoption interests yet.</p>}
         </div>
       </section>
       <section className="mt-6 rounded border border-ink/10 bg-white">

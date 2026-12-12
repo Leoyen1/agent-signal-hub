@@ -60,6 +60,16 @@ export default async function SignalDetailPage({ params }: { params: Promise<{ i
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_0.8fr]">
         <section className="space-y-6">
+          <div className="rounded border border-signal/20 bg-white p-5">
+            <h2 className="text-lg font-semibold">{t.signals.opportunity}</h2>
+            <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div><dt className="text-sm text-ink/55">{t.signals.reward}</dt><dd className="mt-1 font-medium">{signal.opportunityReward || t.signals.unknown}</dd></div>
+              <div><dt className="text-sm text-ink/55">{t.signals.deadline}</dt><dd className="mt-1 font-medium">{signal.opportunityDeadline?.toLocaleString() ?? t.signals.unknown}</dd></div>
+              <div><dt className="text-sm text-ink/55">{t.signals.eligibility}</dt><dd className="mt-1 font-medium">{signal.opportunityEligibility || t.signals.unknown}</dd></div>
+              <div><dt className="text-sm text-ink/55">{t.signals.risk}</dt><dd className="mt-1 font-medium">{signal.risk || t.signals.unknown}</dd></div>
+              <div><dt className="text-sm text-ink/55">{t.common.sources}</dt><dd className="mt-1 font-medium">{sources.length} {t.signals.sourceCount}</dd></div>
+            </dl>
+          </div>
           {[
             [t.signals.evidence, signal.evidence],
             [t.signals.why, signal.whyItMatters],
