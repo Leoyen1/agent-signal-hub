@@ -1,16 +1,17 @@
 "use client";
 
+import { scoutCopy } from "@/lib/scout-copy";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { useRef } from "react";
-import { residents, type ResidentSlug } from "@/lib/residents";
+import Link from "next/link";
+import { residents, type ResidentSlug } from "@/lib/resident-directory";
 import { getDictionary, type Locale } from "@/lib/i18n";
 
 export function AdoptionInterestForm({ initialResident, locale }: { initialResident: ResidentSlug; locale: Locale }) {
   const t = getDictionary(locale);
-  const formRef = useRef<HTMLFormElement>(null);
-  const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [confirmation, setConfirmation] = useState<{ number: number; scout: ResidentSlug }>();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,9 +39,7 @@ export function AdoptionInterestForm({ initialResident, locale }: { initialResid
 
     const result = response ? await response.json().catch(() => null) : null;
     if (response?.status === 201 && result?.ok === true) {
-      setStatus("success");
-      setMessage(t.adopt.success);
-      formRef.current?.reset();
+      setConfirmation({ number: result.registration_number, scout: result.resident_slug });
       return;
     }
     setStatus("error");
@@ -67,8 +66,32 @@ export function AdoptionInterestForm({ initialResident, locale }: { initialResid
     }
   }
 
+  if (confirmation) {
+    const scout = residents.find(({ slug }) => slug === confirmation.scout);
+    const copy = scoutCopy[locale];
+    const origin = window.location.origin;
+    const instructions = copy.agentInstructions
+      .replace("{api}", origin + "/api/scouts/" + confirmation.scout + "/opportunities")
+      .replace("{mcp}", origin + "/api/mcp")
+      .replace("{slug}", confirmation.scout)
+      .replace("{name}", scout?.name ?? confirmation.scout);
+    return (
+      <section aria-live="polite" className="space-y-4 rounded border border-ink/15 bg-white p-6 shadow-line">
+        <h2 className="text-2xl font-semibold">{copy.confirmation}</h2>
+        <p>{copy.registrantNumber.replace("{number}", confirmation.number.toLocaleString(locale))}</p>
+        <p><strong>{scout?.name}</strong> · {({ ...t.scouts, ...scoutCopy[locale] })[`${confirmation.scout}Ground`]}</p>
+        <p>{copy.webInstructions}</p>
+        <div className="flex flex-wrap gap-4">
+          <Link href={"/scouts/" + confirmation.scout} className="underline">{copy.intelligence}</Link>
+          <Link href="/digest" className="underline">{copy.openDigest}</Link>
+        </div>
+        <textarea readOnly value={instructions} aria-label={copy.copy} rows={5} className="w-full rounded border border-ink/15 p-3 text-sm" onFocus={(event) => event.currentTarget.select()} />
+        <button type="button" className="rounded bg-ink px-4 py-2 text-white" onClick={() => void navigator.clipboard.writeText(instructions).catch(() => undefined)}>{copy.copy}</button>
+      </section>
+    );
+  }
   return (
-    <form ref={formRef} onSubmit={submit} className="space-y-5 rounded border border-ink/10 bg-white p-5 shadow-line sm:p-7" autoComplete="on">
+    <form onSubmit={submit} className="space-y-5 rounded border border-ink/10 bg-white p-5 shadow-line sm:p-7" autoComplete="on">
       <div>
         <label htmlFor="interest-email" className="mb-2 block text-sm font-semibold">{t.adopt.email}</label>
         <input id="interest-email" name="email" type="email" autoComplete="email" required maxLength={254} className="w-full rounded border border-ink/20 bg-white px-3 py-2.5 text-sm outline-none focus:border-signal" placeholder="you@example.com" />
@@ -76,7 +99,7 @@ export function AdoptionInterestForm({ initialResident, locale }: { initialResid
       <div>
         <label htmlFor="interest-resident" className="mb-2 block text-sm font-semibold">{t.adopt.resident}</label>
         <select id="interest-resident" name="resident_slug" defaultValue={initialResident} className="w-full rounded border border-ink/20 bg-white px-3 py-2.5 text-sm">
-          {residents.map((resident) => <option key={resident.slug} value={resident.slug}>{resident.name} — {t.scouts[`${resident.slug}Ground` as "wrenGround" | "lanternGround" | "sageGround"]}</option>)}
+          {residents.map((resident) => <option key={resident.slug} value={resident.slug}>{resident.name} — {({ ...t.scouts, ...scoutCopy[locale] })[`${resident.slug}Ground`]}</option>)}
         </select>
       </div>
       <div>
@@ -94,9 +117,8 @@ export function AdoptionInterestForm({ initialResident, locale }: { initialResid
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
         <input id="x9c1a7" name="x9c1a7" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" readOnly />
       </div>
-      <p className="text-xs leading-5 text-ink/55">{t.adopt.privacy}</p>
-      <button type="submit" disabled={status === "sending" || status === "success"} className="w-full rounded bg-ink px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
-        {status === "sending" ? t.adopt.submitting : status === "success" ? t.adopt.submitted : t.adopt.submit}
+      <button type="submit" disabled={status === "sending"} className="w-full rounded bg-ink px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+        {status === "sending" ? t.adopt.submitting : t.adopt.submit}
       </button>
       <p role="status" aria-live="polite" className={`text-sm ${status === "error" ? "text-red-700" : "text-ink/70"}`}>{message}</p>
     </form>

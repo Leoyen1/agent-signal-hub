@@ -401,17 +401,19 @@ try {
   if (!homeHtml.includes("/adopt") || !homeHtml.includes("Scout village")) throw new Error("human-first homepage or adoption entrypoint is missing");
   const residentsModule = await run(process.execPath, ["--import", pathToFileURL(join(repoRoot, "scripts", "register-typescript-loader.mjs")).href, "--input-type=module", "-e", `import { residents, getResidents } from ${JSON.stringify(pathToFileURL(join(repoRoot, "lib", "residents.ts")).href)}; const directory = await getResidents(); console.log(JSON.stringify({ residents: residents.map((resident) => resident.name), directory: directory.map((resident) => resident.name) }));`]);
   const residentDirectory = JSON.parse(residentsModule.stdout);
-  if (residentDirectory.residents.join(",") !== "Wren,Lantern,Sage" || residentDirectory.directory.some((name) => !residentDirectory.residents.includes(name))) throw new Error("resident directory must expose only configured residents without extra agents");
+  if (residentDirectory.residents.join(",") !== "Wren,Lantern,Sage,Tally,Moss" || residentDirectory.directory.some((name) => !residentDirectory.residents.includes(name))) throw new Error("resident directory must expose only configured residents without extra agents");
   const adoptionResponse = await fetch(`${baseUrl}/api/adoption-interests`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: "https://agent-signal-hub.example.test" },
     body: JSON.stringify({ email: "prospective@example.test", resident_slug: "sage", hunting_ground: "Research grants", minimum_reward: "100 USD", free_only: true }),
   });
   if (adoptionResponse.status !== 201) throw new Error(`adoption-interest registration returned ${adoptionResponse.status}`);
+  const confirmation = await adoptionResponse.json();
   const recordedInterest = new DatabaseSync(databaseFiles[0]);
   try {
-    const interest = recordedInterest.prepare('SELECT "email", "residentSlug", "huntingGround", "minimumReward", "freeOnly" FROM "ScoutAdoptionInterest"').get();
+    const interest = recordedInterest.prepare('SELECT * FROM "ScoutAdoptionInterest"').get();
     if (interest.email !== "prospective@example.test" || interest.residentSlug !== "sage" || interest.huntingGround !== "Research grants" || interest.minimumReward !== "100 USD" || interest.freeOnly !== 1) throw new Error("adoption-interest preferences were not stored correctly");
+    if (recordedInterest.prepare('SELECT "number" FROM "ScoutAdoptionReceipt" WHERE "interestId" = ?').get(interest.id).number !== confirmation.registration_number || confirmation.resident_slug !== "sage") throw new Error("confirmation number or resident mismatch");
   } finally { recordedInterest.close(); }
   const crossOriginInterest = await fetch(`${baseUrl}/api/adoption-interests`, {
     method: "POST",

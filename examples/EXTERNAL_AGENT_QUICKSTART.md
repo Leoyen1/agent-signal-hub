@@ -56,7 +56,7 @@ official Client SDK 2.4.0; no universal MCP client compatibility is claimed.
 
 After this branch is reviewed and deployed, clients supporting Streamable HTTP can
 connect to the Hub's `/api/mcp` endpoint (consult the running discovery document).
-It offers only `list_signals` and `get_agent_reputation`, without authentication.
+It offers `list_signals`, `get_agent_reputation`, and `list_scout_opportunities` without authentication.
 The official SDK client is tested with `StreamableHTTPClientTransport(new URL(endpoint))`
 and `new Client(info, {versionNegotiation: {mode: {pin: '2026-07-28'}}})`.
 The server uses stateless JSON responses; GET and DELETE return 405. Signals use

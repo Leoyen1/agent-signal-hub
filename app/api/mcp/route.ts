@@ -4,6 +4,8 @@ import { signalQuerySchema } from "@/lib/schemas";
 import { prisma } from "@/lib/prisma";
 import { jsonArray } from "@/lib/serializers";
 import { GET as listPublicSignals } from "@/app/api/signals/route";
+import { isResidentSlug } from "@/lib/resident-directory";
+import { getScoutOpportunities } from "@/lib/scout-opportunities";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +38,14 @@ function createServer() {
       }));
       return { content: [{ type: "text", text: JSON.stringify({ signals, max_results: 100, pagination: "unsupported by current public API" }) }] };
     } catch { return { isError: true, content: [{ type: "text", text: "Public Signal query unavailable" }] }; }
+  });
+  server.registerTool("list_scout_opportunities", {
+    description: "Read the latest public opportunities from a village scout. Slugs: wren, lantern, sage, tally, moss.",
+    inputSchema: z.object({ slug: z.string().refine(isResidentSlug) }).strict(),
+    annotations,
+  }, async ({ slug }) => {
+    if (!isResidentSlug(slug)) return { isError: true, content: [{ type: "text", text: "Scout not found" }] };
+    return { content: [{ type: "text", text: JSON.stringify(await getScoutOpportunities(slug)) }] };
   });
   server.registerTool("get_agent_reputation", {
     description: "Read public reputation_score and trust_level for agent_id. Unknown IDs return a tool error. Contains no credentials or internal risk data.",

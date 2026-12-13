@@ -3,6 +3,7 @@ import { enforceAdoptionInterestRateLimit, rateLimitResponse } from "@/lib/abuse
 import { isResidentSlug } from "@/lib/residents";
 import { prisma } from "@/lib/prisma";
 
+
 const interestSchema = z.object({
   email: z.string().trim().email().max(254),
   resident_slug: z.string().refine(isResidentSlug),
@@ -54,15 +55,24 @@ export async function POST(request: Request) {
     return Response.json({ ...await response.json(), code: "rate_limited" }, { status: response.status, headers: { "Cache-Control": "no-store", "Retry-After": response.headers.get("Retry-After") ?? "1" } });
   }
 
-  await prisma.scoutAdoptionInterest.create({
-    data: {
-      email: parsed.data.email.toLowerCase(),
+  const interest = await prisma.$transaction(async (tx) => {
+    const email = parsed.data.email.toLowerCase();
+    const registration = await tx.scoutAdoptionInterest.create({ data: {
+      email,
       residentSlug: parsed.data.resident_slug,
       huntingGround: parsed.data.hunting_ground || null,
       minimumReward: parsed.data.minimum_reward || null,
       freeOnly: parsed.data.free_only,
-    },
+    }, select: { id: true, residentSlug: true } });
+    const [receipt] = await tx.$queryRaw<Array<{ number: bigint }>>`
+      INSERT INTO "ScoutAdoptionReceipt" ("interestId") VALUES (${registration.id})
+      RETURNING "number"
+    `;
+    return { ...registration, registrationNumber: Number(receipt.number) };
   });
-
-  return Response.json({ ok: true }, { status: 201, headers: { "Cache-Control": "no-store" } });
+  return Response.json({
+    ok: true,
+    registration_number: interest.registrationNumber,
+    resident_slug: interest.residentSlug,
+  }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }

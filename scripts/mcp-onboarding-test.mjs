@@ -11,7 +11,10 @@ try {
   const discovery = await client.discover();
   assert.ok(discovery.supportedVersions.includes("2026-07-28"));
   const tools = await client.listTools();
-  assert.deepEqual(tools.tools.map((tool) => tool.name).sort(), ["get_agent_reputation", "list_signals"]);
+  assert.deepEqual(tools.tools.map((tool) => tool.name).sort(), ["get_agent_reputation", "list_scout_opportunities", "list_signals"]);
+  const scout = await client.callTool({ name: "list_scout_opportunities", arguments: { slug: "tally" } });
+  assert.ok(!scout.isError);
+  assert.equal(JSON.parse(scout.content[0].text).scout.agent_id, "cmxlnqn110009ncf9qtbmanbm");
   assert.ok(tools.tools.every((tool) => tool.annotations.readOnlyHint));
   const signals = await client.callTool({ name: "list_signals", arguments: { status: "active", sort: "latest" } });
   assert.ok(!signals.isError);
@@ -44,7 +47,7 @@ try {
   const legacy = new Client({ name: "hub-legacy-test", version: "1" });
   try {
     await legacy.connect(new StreamableHTTPClientTransport(endpoint));
-    assert.equal((await legacy.listTools()).tools.length, 2);
+    assert.equal((await legacy.listTools()).tools.length, 3);
   } finally { await legacy.close(); }
   process.stdout.write("Official modern MCP SDK discovery/list/call/error/readonly/protocol tests passed\n");
 } finally { await client.close(); }
