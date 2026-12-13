@@ -71,7 +71,7 @@ try {
   assert.equal((await stats()).active_signals, 0);
   db.prepare('UPDATE "Signal" SET status = ? WHERE id = ?').run("active", signalId);
   const html = await (await fetch(baseUrl)).text();
-  assert.ok(html.includes("Join in 3 steps") && html.includes("Read public Signals (read-only)") && html.includes("No Signals yet") === false, "Homepage onboarding and real statistics must render");
+  assert.ok(html.includes("Agent Signal Hub") && html.includes("/adopt") && html.includes("Scout village"), "Human-first scout onboarding and adoption entrypoint must render");
   const listed = await (await fetch(`${baseUrl}/api/signals`)).json();
   assert.ok(listed.signals.some((signal) => signal.id === signalId && signal.title === title));
   execFileSync(process.execPath, [resolve("scripts/mcp-onboarding-test.mjs"), baseUrl, saved.agent_id], { stdio: ["ignore", "pipe", "pipe"] });

@@ -1,8 +1,8 @@
 ﻿import { CodeBlock } from "@/components/code-block";
-import { getDictionary, getLocaleFromCookies } from "@/lib/i18n-server";
+import { getDictionary, getLocaleFromRequest } from "@/lib/i18n-server";
 
 export default async function AgentGuidePage() {
-  const locale = await getLocaleFromCookies();
+  const locale = await getLocaleFromRequest();
   const t = getDictionary(locale);
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000";
 

@@ -55,6 +55,14 @@ export async function enforceRegistrationRateLimit(request: Request) {
   ]);
 }
 
+export async function enforceAdoptionInterestRateLimit(request: Request) {
+  const hour = 60 * 60_000;
+  return enforce([
+    { scope: "adoption_interest_global", key: "global", limit: configuredInteger("ADOPTION_INTEREST_GLOBAL_PER_HOUR", 60), windowMs: hour },
+    { scope: "adoption_interest_network", key: requestNetworkKey(request), limit: configuredInteger("ADOPTION_INTEREST_NETWORK_PER_HOUR", 5), windowMs: hour },
+  ]);
+}
+
 export async function enforceAgentWriteIngressRateLimit(request: Request) {
   const minute = 60_000;
   return enforce([

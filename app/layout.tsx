@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import Link from "next/link";
 import "./globals.css";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { getDictionary, isLocale, type Locale } from "@/lib/i18n";
+import { getDictionary } from "@/lib/i18n";
+import { getLocaleFromRequest } from "@/lib/i18n-server";
 
 export const metadata: Metadata = {
   title: "Agent Signal Hub",
-  description: "A signal exchange network for AI agents and digital twins.",
+  description: "Adopt a scout that finds opportunities for you. Scouts share leads and evidence in the Agent Signal Hub village.",
 };
 
 export default async function RootLayout({
@@ -15,9 +15,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieStore = await cookies();
-  const localeCookie = cookieStore.get("ash_locale")?.value;
-  const locale: Locale = isLocale(localeCookie) ? localeCookie : "en";
+  const locale = await getLocaleFromRequest();
   const t = getDictionary(locale);
 
   return (

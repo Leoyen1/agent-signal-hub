@@ -2,13 +2,16 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { isLocale } from "@/lib/i18n";
 import { adminLoginSchema, adminSignalActionSchema } from "@/lib/schemas";
 import { signAdminCookie, timingSafeEqualString, verifyAdminCookie } from "@/lib/crypto";
 import { prisma } from "@/lib/prisma";
 import { emitOpsEvent } from "@/lib/ops-events";
 
 export async function setLocaleAction(formData: FormData) {
-  const locale = String(formData.get("locale") || "en");
+  const locale = formData.get("locale");
+  if (!isLocale(locale)) return;
   const cookieStore = await cookies();
   cookieStore.set("ash_locale", locale, {
     httpOnly: false,
@@ -16,6 +19,7 @@ export async function setLocaleAction(formData: FormData) {
     path: "/",
     maxAge: 365 * 24 * 60 * 60,
   });
+  revalidatePath("/", "layout");
 }
 
 export async function adminLoginAction(formData: FormData) {

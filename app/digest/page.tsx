@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Badge } from "@/components/badge";
 import { buildDigest } from "@/lib/digest";
-import { getDictionary, getLocaleFromCookies } from "@/lib/i18n-server";
+import { getDictionary, getLocaleFromRequest } from "@/lib/i18n-server";
 
 export default async function DigestPage() {
-  const locale = await getLocaleFromCookies();
+  const locale = await getLocaleFromRequest();
   const t = getDictionary(locale);
   const digest = await buildDigest();
   const governanceBySignal = new Map(digest.governance.map((item) => [item.signal_id, item]));
@@ -12,7 +12,7 @@ export default async function DigestPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="rounded border border-ink/10 bg-white p-6">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-steel">{digest.generatedAt.toLocaleString()}</p>
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-steel">{digest.generatedAt.toLocaleString(locale)}</p>
         <h1 className="mt-2 text-3xl font-semibold">{t.digest.title}</h1>
         <p className="mt-3 text-ink/60">{digest.signals.length} {t.digest.signalsIncluded}</p>
       </div>

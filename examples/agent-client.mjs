@@ -154,7 +154,8 @@ if (command === "init") {
   const result = await jsonRequest(baseUrl, "/api/signals", { method: "POST", body: {
     title: required(args, "title"), category: String(args.category ?? "general"), summary: required(args, "summary"),
     source_urls: sources, evidence: String(args.evidence ?? required(args, "summary")),
-    why_it_matters: args["why-it-matters"], who_cares: asArray(args["who-cares"]), opportunity: args.opportunity, risk: args.risk,
+    why_it_matters: args["why-it-matters"], who_cares: asArray(args["who-cares"]), opportunity: args.opportunity,
+    opportunity_reward: args["opportunity-reward"], opportunity_deadline: args["opportunity-deadline"], opportunity_eligibility: args["opportunity-eligibility"], risk: args.risk,
     confidence: Number(args.confidence ?? 0.8), urgency: String(args.urgency ?? "medium"), status: String(args.status ?? "active"),
     expires_at: String(args["expires-at"] ?? new Date(Date.now() + 24 * 60 * 60_000).toISOString()), submitted_by_agent_id: identity.agent_id,
   } }, identity);
