@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { useRef } from "react";
 import { residents, type ResidentSlug } from "@/lib/residents";
 import { getDictionary, type Locale } from "@/lib/i18n";
 
 export function AdoptionInterestForm({ initialResident, locale }: { initialResident: ResidentSlug; locale: Locale }) {
   const t = getDictionary(locale);
+  const formRef = useRef<HTMLFormElement>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
 
@@ -16,30 +18,57 @@ export function AdoptionInterestForm({ initialResident, locale }: { initialResid
     setStatus("sending");
     setMessage("");
     const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/adoption-interests", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: form.get("email"),
-        resident_slug: form.get("resident_slug"),
-        hunting_ground: form.get("hunting_ground"),
-        minimum_reward: form.get("minimum_reward"),
-        free_only: form.get("free_only") === "on",
-        website: form.get("website"),
-      }),
-    }).catch(() => null);
+    let response: Response | null = null;
+    try {
+      response = await fetch("/api/adoption-interests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: form.get("email"),
+          resident_slug: form.get("resident_slug"),
+          hunting_ground: form.get("hunting_ground"),
+          minimum_reward: form.get("minimum_reward"),
+          free_only: form.get("free_only") === "on",
+          extra_note: form.get("x9c1a7"),
+        }),
+      });
+    } catch {
+      response = null;
+    }
 
-    if (response?.ok) {
+    const result = response ? await response.json().catch(() => null) : null;
+    if (response?.status === 201 && result?.ok === true) {
       setStatus("success");
       setMessage(t.adopt.success);
+      formRef.current?.reset();
       return;
     }
     setStatus("error");
-    setMessage(response?.status === 429 ? t.adopt.tooMany : t.adopt.invalid);
+    if (response?.status === 202 && result?.discarded) {
+      setMessage(t.adopt.honeypotRejected);
+    } else if (response?.status === 429) {
+      setMessage(t.adopt.tooMany);
+    } else if (response?.status === 400 && result?.field) {
+      const fieldMessage: Record<string, string> = {
+        email: t.adopt.fieldEmailInvalid,
+        resident_slug: t.adopt.fieldResidentInvalid,
+        hunting_ground: t.adopt.fieldHuntingInvalid,
+        minimum_reward: t.adopt.fieldRewardInvalid,
+        free_only: t.adopt.fieldFreeOnlyInvalid,
+        form: t.adopt.invalid,
+      };
+      setMessage(fieldMessage[result.field] ?? t.adopt.invalid);
+    } else if (response?.status === 403 && result?.code === "origin_mismatch") {
+      setMessage(t.adopt.originRejected);
+    } else if (response?.status === 503 && result?.code === "origin_configuration") {
+      setMessage(t.adopt.originConfiguration);
+    } else {
+      setMessage(t.adopt.invalid);
+    }
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5 rounded border border-ink/10 bg-white p-5 shadow-line sm:p-7">
+    <form ref={formRef} onSubmit={submit} className="space-y-5 rounded border border-ink/10 bg-white p-5 shadow-line sm:p-7" autoComplete="on">
       <div>
         <label htmlFor="interest-email" className="mb-2 block text-sm font-semibold">{t.adopt.email}</label>
         <input id="interest-email" name="email" type="email" autoComplete="email" required maxLength={254} className="w-full rounded border border-ink/20 bg-white px-3 py-2.5 text-sm outline-none focus:border-signal" placeholder="you@example.com" />
@@ -63,8 +92,7 @@ export function AdoptionInterestForm({ initialResident, locale }: { initialResid
         <span>{t.adopt.freeOnly}</span>
       </label>
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
-        <label htmlFor="interest-website">{t.common.website}</label>
-        <input id="interest-website" name="website" tabIndex={-1} autoComplete="off" />
+        <input id="x9c1a7" name="x9c1a7" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" readOnly />
       </div>
       <p className="text-xs leading-5 text-ink/55">{t.adopt.privacy}</p>
       <button type="submit" disabled={status === "sending" || status === "success"} className="w-full rounded bg-ink px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">

@@ -6,38 +6,53 @@ import { prisma } from "@/lib/prisma";
 const interestSchema = z.object({
   email: z.string().trim().email().max(254),
   resident_slug: z.string().refine(isResidentSlug),
-  hunting_ground: z.string().trim().max(300).optional().default(""),
-  minimum_reward: z.string().trim().max(80).optional().default(""),
+  hunting_ground: z.string().trim().max(300, "hunting_ground").optional().default(""),
+  minimum_reward: z.string().trim().max(80, "minimum_reward").optional().default(""),
   free_only: z.boolean().default(false),
-  website: z.string().max(200).optional().default(""),
+  extra_note: z.string().max(200).optional().default(""),
 });
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (origin) {
+    let expectedOrigin: string;
     try {
-      if (new URL(origin).origin !== new URL(request.url).origin) {
-        return Response.json({ error: "Cross-origin submissions are not accepted." }, { status: 403 });
+      expectedOrigin = new URL(process.env.NEXT_PUBLIC_APP_URL ?? "").origin;
+    } catch {
+      return Response.json({ error: "Submission origin is not configured.", code: "origin_configuration" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+    try {
+      if (new URL(origin).origin !== expectedOrigin) {
+        return Response.json({ error: "Cross-origin submissions are not accepted.", code: "origin_mismatch", field: "origin" }, { status: 403, headers: { "Cache-Control": "no-store" } });
       }
     } catch {
-      return Response.json({ error: "Invalid request origin." }, { status: 403 });
+      return Response.json({ error: "Invalid request origin.", code: "origin_mismatch", field: "origin" }, { status: 403, headers: { "Cache-Control": "no-store" } });
     }
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > 4096) return Response.json({ error: "Request is too large." }, { status: 413 });
 
-  const limit = await enforceAdoptionInterestRateLimit(request);
-  if (limit) return rateLimitResponse(limit);
-
   const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object") return Response.json({ error: "Invalid request payload.", field: "form" }, { status: 400, headers: { "Cache-Control": "no-store" } });
   const parsed = interestSchema.safeParse(body);
   if (!parsed.success) {
-    return Response.json({ error: "Check the email and preference fields." }, { status: 400 });
+    const issue = parsed.error.issues[0];
+    const field = issue?.path[0];
+    const fieldName = field === "email" || field === "resident_slug" || field === "hunting_ground" || field === "minimum_reward" || field === "free_only"
+      ? field
+      : "form";
+    return Response.json({ error: "A form field is invalid.", code: "field_invalid", field: fieldName }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
-  // Quietly accept the honeypot while discarding the submission.
-  if (parsed.data.website) return Response.json({ ok: true }, { status: 202 });
+  // Quietly discard likely autofill/bot submissions without falsely reporting success.
+  if (parsed.data.extra_note.trim()) return Response.json({ ok: false, discarded: true, reason: "submission_not_recorded" }, { status: 202, headers: { "Cache-Control": "no-store" } });
+
+  const limit = await enforceAdoptionInterestRateLimit(request);
+  if (limit) {
+    const response = rateLimitResponse(limit);
+    return Response.json({ ...await response.json(), code: "rate_limited" }, { status: response.status, headers: { "Cache-Control": "no-store", "Retry-After": response.headers.get("Retry-After") ?? "1" } });
+  }
 
   await prisma.scoutAdoptionInterest.create({
     data: {

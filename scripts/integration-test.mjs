@@ -369,7 +369,7 @@ try {
   await run(process.execPath, ["--import", pathToFileURL(join(repoRoot, "scripts", "register-typescript-loader.mjs")).href, join(repoRoot, "scripts", "quick-registration-budget-test.mjs")]);
   server = spawn(process.execPath, [nextCli, "start", "--hostname", "127.0.0.1", "--port", String(port)], {
     cwd: repoRoot,
-    env: { ...process.env, DATABASE_URL: databaseUrl, ADMIN_TOKEN: "integration-admin-token-32-characters", ADMIN_COOKIE_SECRET: "integration-cookie-secret-at-least-32-characters", NEXT_PUBLIC_APP_URL: "https://agent-signal-hub.example.test", DIGEST_VALIDATOR_COOLDOWN_MINUTES: cooldownMinutes, DIGEST_ESTABLISHED_VALIDATOR_MIN_HOURS: useRelaxedEstablishedThresholds ? "0" : "168", DIGEST_ESTABLISHED_VALIDATOR_MIN_REPUTATION: useRelaxedEstablishedThresholds ? "0" : "55", DIGEST_REQUIRE_VERIFIED_INFRASTRUCTURE: testBootstrapQuorum ? "true" : "false", BOOTSTRAP_VALIDATOR_PUBLIC_KEY_FINGERPRINTS: bootstrapFingerprints, REGISTRATION_INVITE_CODE_HASHES: registrationInviteHashes, ASH_OPS_EVENT_LOG_PATH: opsEventLogPath, REGISTRATION_GLOBAL_LIMIT_PER_HOUR: "1000", REGISTRATION_NETWORK_LIMIT_PER_HOUR: "1000", AGENT_WRITE_GLOBAL_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_NETWORK_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_AGENT_LIMIT_PER_MINUTE: "10000" },
+    env: { ...process.env, DATABASE_URL: databaseUrl, ADMIN_TOKEN: "integration-admin-token-32-characters", ADMIN_COOKIE_SECRET: "integration-cookie-secret-at-least-32-characters", NEXT_PUBLIC_APP_URL: "https://agent-signal-hub.example.test", ASH_TRUSTED_PROXY_HOPS: "0", ADOPTION_INTEREST_NETWORK_PER_HOUR: "1", DIGEST_VALIDATOR_COOLDOWN_MINUTES: cooldownMinutes, DIGEST_ESTABLISHED_VALIDATOR_MIN_HOURS: useRelaxedEstablishedThresholds ? "0" : "168", DIGEST_ESTABLISHED_VALIDATOR_MIN_REPUTATION: useRelaxedEstablishedThresholds ? "0" : "55", DIGEST_REQUIRE_VERIFIED_INFRASTRUCTURE: testBootstrapQuorum ? "true" : "false", BOOTSTRAP_VALIDATOR_PUBLIC_KEY_FINGERPRINTS: bootstrapFingerprints, REGISTRATION_INVITE_CODE_HASHES: registrationInviteHashes, ASH_OPS_EVENT_LOG_PATH: opsEventLogPath, REGISTRATION_GLOBAL_LIMIT_PER_HOUR: "1000", REGISTRATION_NETWORK_LIMIT_PER_HOUR: "1000", AGENT_WRITE_GLOBAL_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_NETWORK_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_AGENT_LIMIT_PER_MINUTE: "10000" },
     stdio: "ignore",
     windowsHide: true,
   });
@@ -404,7 +404,7 @@ try {
   if (residentDirectory.residents.join(",") !== "Wren,Lantern,Sage" || residentDirectory.directory.some((name) => !residentDirectory.residents.includes(name))) throw new Error("resident directory must expose only configured residents without extra agents");
   const adoptionResponse = await fetch(`${baseUrl}/api/adoption-interests`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Origin: "https://agent-signal-hub.example.test" },
     body: JSON.stringify({ email: "prospective@example.test", resident_slug: "sage", hunting_ground: "Research grants", minimum_reward: "100 USD", free_only: true }),
   });
   if (adoptionResponse.status !== 201) throw new Error(`adoption-interest registration returned ${adoptionResponse.status}`);
@@ -418,19 +418,35 @@ try {
     headers: { "Content-Type": "application/json", Origin: "https://attacker.example" },
     body: JSON.stringify({ email: "cross-origin@example.test", resident_slug: "wren" }),
   });
-  if (crossOriginInterest.status !== 403) throw new Error("cross-origin adoption-interest submission was accepted");
+  if (crossOriginInterest.status !== 403 || (await crossOriginInterest.json()).code !== "origin_mismatch") throw new Error("cross-origin adoption-interest submission was accepted or not classified");
   const forgedInterest = await fetch(`${baseUrl}/api/adoption-interests`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "bot@example.test", resident_slug: "wren", website: "https://bot.example" }),
+    body: JSON.stringify({ email: "bot@example.test", resident_slug: "wren", extra_note: "autofilled website" }),
   });
   if (forgedInterest.status !== 202) throw new Error("adoption-interest honeypot was not quietly discarded");
+  if ((await forgedInterest.json()).ok !== false) throw new Error("discarded honeypot submission was incorrectly reported as successful");
   const invalidResident = await fetch(`${baseUrl}/api/adoption-interests`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: "invalid@example.test", resident_slug: "Bootstrap Seed 1" }),
   });
   if (invalidResident.status !== 400) throw new Error("non-resident adoption target was accepted");
+  const invalidResidentBody = await invalidResident.json();
+  if (invalidResidentBody.field !== "resident_slug" || invalidResidentBody.code !== "field_invalid") throw new Error("invalid resident response did not identify the resident field");
+  const invalidEmail = await fetch(`${baseUrl}/api/adoption-interests`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "not-an-email", resident_slug: "wren" }),
+  });
+  const invalidEmailBody = await invalidEmail.json();
+  if (invalidEmail.status !== 400 || invalidEmailBody.field !== "email" || invalidEmailBody.code !== "field_invalid") throw new Error("invalid email response did not identify the email field");
+  const rateLimitedAdoption = await fetch(`${baseUrl}/api/adoption-interests`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: "https://agent-signal-hub.example.test" },
+    body: JSON.stringify({ email: "second-prospect@example.test", resident_slug: "wren" }),
+  });
+  if (rateLimitedAdoption.status !== 429 || (await rateLimitedAdoption.json()).code !== "rate_limited") throw new Error("adoption rate limit response did not identify the rate-limit cause");
   const signedOpportunityAgent = JSON.parse((await run(process.execPath, [join(repoRoot, "examples", "agent-client.mjs"), "register", "--identity", signedOpportunityIdentityPath, "--base-url", baseUrl, "--invite-code", registrationInviteCodes[2], "--name", "Opportunity Contract Agent", "--description", "Signed opportunity field integration fixture."])).stdout);
   const signedOpportunitySignal = JSON.parse((await run(process.execPath, [join(repoRoot, "examples", "agent-client.mjs"), "signal", "--identity", signedOpportunityIdentityPath, "--title", "Structured opportunity field fixture", "--summary", "The published terms include an explicit reward and deadline.", "--source-url", "https://opportunity-contract.example.org/terms", "--evidence", "The source states 100 USD, deadline 2026-12-31, and an open-to-individuals rule.", "--opportunity-reward", "100 USD", "--opportunity-deadline", "2026-12-31T23:59:00.000Z", "--opportunity-eligibility", "Open to individuals", "--risk", "Deadline can change."])).stdout);
   const signedOpportunityDatabase = new DatabaseSync(databaseFiles[0]);

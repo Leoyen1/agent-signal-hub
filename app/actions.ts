@@ -91,3 +91,29 @@ export async function adminSignalAction(formData: FormData) {
   });
   redirect("/admin");
 }
+
+export async function adminDeleteTestAdoptionInterestAction(formData: FormData) {
+  const cookieStore = await cookies();
+  if (!verifyAdminCookie(cookieStore.get("ash_admin")?.value)) {
+    await emitOpsEvent({ severity: "warning", component: "admin-actions", eventType: "admin_adoption_interest_delete_unauthorized", outcome: "rejected" });
+    redirect("/admin?error=denied");
+  }
+
+  const id = String(formData.get("interest_id") ?? "").trim();
+  if (!id || id.length > 64) redirect("/admin?error=invalid-interest");
+
+  const interest = await prisma.scoutAdoptionInterest.findUnique({ where: { id }, select: { email: true } });
+  if (!interest || !interest.email.startsWith("codex-adoption-test+") || !interest.email.endsWith("@example.test")) {
+    redirect("/admin?error=not-test-interest");
+  }
+
+  await prisma.scoutAdoptionInterest.delete({ where: { id } });
+  await emitOpsEvent({
+    severity: "info",
+    component: "admin-actions",
+    eventType: "admin_test_adoption_interest_deleted",
+    outcome: "success",
+    details: { interest_id: id },
+  });
+  redirect("/admin?adoption-test-deleted=1");
+}
