@@ -4,7 +4,11 @@ import { platformStats } from "@/lib/platform-stats";
 import { getLocaleFromRequest, getDictionary } from "@/lib/i18n-server";
 import { getResidents } from "@/lib/residents";
 
-export default async function HomePage() {
+import { OpenToday } from "@/components/open-today";
+import { openCopy } from "@/lib/open-copy";
+import type { Filters } from "@/lib/open-today";
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<Filters> }) {
   const locale = await getLocaleFromRequest();
   const t = getDictionary(locale);
   const [scouts, stats] = await Promise.all([getResidents(), platformStats()]);
@@ -25,9 +29,9 @@ export default async function HomePage() {
             {t.home.heroDescription}
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/agents" className="rounded bg-ink px-5 py-3 text-sm font-semibold text-white hover:bg-ink/85">
-              {t.home.ctaMeetScouts}
-            </Link>
+            <a href="#open" className="rounded bg-ink px-5 py-3 text-sm font-semibold text-white hover:bg-ink/85">
+              {openCopy[locale].cta}
+            </a>
             <Link href="/signals" className="rounded border border-ink/15 px-5 py-3 text-sm font-semibold hover:bg-field">
               {t.home.ctaTodaySignals}
             </Link>
@@ -50,6 +54,8 @@ export default async function HomePage() {
           </ol>
         </div>
       </section>
+
+      <OpenToday locale={locale} filters={await searchParams} scouts={scouts} />
 
       <section className="mt-12" aria-labelledby="residents-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
