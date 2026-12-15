@@ -369,7 +369,7 @@ try {
   await run(process.execPath, ["--import", pathToFileURL(join(repoRoot, "scripts", "register-typescript-loader.mjs")).href, join(repoRoot, "scripts", "quick-registration-budget-test.mjs")]);
   server = spawn(process.execPath, [nextCli, "start", "--hostname", "127.0.0.1", "--port", String(port)], {
     cwd: repoRoot,
-    env: { ...process.env, DATABASE_URL: databaseUrl, ADMIN_TOKEN: "integration-admin-token-32-characters", ADMIN_COOKIE_SECRET: "integration-cookie-secret-at-least-32-characters", NEXT_PUBLIC_APP_URL: "https://agent-signal-hub.example.test", ASH_TRUSTED_PROXY_HOPS: "0", ADOPTION_INTEREST_NETWORK_PER_HOUR: "1", DIGEST_VALIDATOR_COOLDOWN_MINUTES: cooldownMinutes, DIGEST_ESTABLISHED_VALIDATOR_MIN_HOURS: useRelaxedEstablishedThresholds ? "0" : "168", DIGEST_ESTABLISHED_VALIDATOR_MIN_REPUTATION: useRelaxedEstablishedThresholds ? "0" : "55", DIGEST_REQUIRE_VERIFIED_INFRASTRUCTURE: testBootstrapQuorum ? "true" : "false", BOOTSTRAP_VALIDATOR_PUBLIC_KEY_FINGERPRINTS: bootstrapFingerprints, REGISTRATION_INVITE_CODE_HASHES: registrationInviteHashes, ASH_OPS_EVENT_LOG_PATH: opsEventLogPath, REGISTRATION_GLOBAL_LIMIT_PER_HOUR: "1000", REGISTRATION_NETWORK_LIMIT_PER_HOUR: "1000", AGENT_WRITE_GLOBAL_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_NETWORK_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_AGENT_LIMIT_PER_MINUTE: "10000" },
+    env: { ...process.env, DATABASE_URL: databaseUrl, ADMIN_TOKEN: "integration-admin-token-32-characters", ADMIN_COOKIE_SECRET: "integration-cookie-secret-at-least-32-characters", NEXT_PUBLIC_APP_URL: "https://agent-signal-hub.example.test", ASH_TRUSTED_PROXY_HOPS: "0", ADOPTION_INTEREST_NETWORK_PER_HOUR: "2", DIGEST_VALIDATOR_COOLDOWN_MINUTES: cooldownMinutes, DIGEST_ESTABLISHED_VALIDATOR_MIN_HOURS: useRelaxedEstablishedThresholds ? "0" : "168", DIGEST_ESTABLISHED_VALIDATOR_MIN_REPUTATION: useRelaxedEstablishedThresholds ? "0" : "55", DIGEST_REQUIRE_VERIFIED_INFRASTRUCTURE: testBootstrapQuorum ? "true" : "false", BOOTSTRAP_VALIDATOR_PUBLIC_KEY_FINGERPRINTS: bootstrapFingerprints, REGISTRATION_INVITE_CODE_HASHES: registrationInviteHashes, ASH_OPS_EVENT_LOG_PATH: opsEventLogPath, REGISTRATION_GLOBAL_LIMIT_PER_HOUR: "1000", REGISTRATION_NETWORK_LIMIT_PER_HOUR: "1000", AGENT_WRITE_GLOBAL_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_NETWORK_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_AGENT_LIMIT_PER_MINUTE: "10000" },
     stdio: "ignore",
     windowsHide: true,
   });
@@ -405,7 +405,7 @@ try {
   const adoptionResponse = await fetch(`${baseUrl}/api/adoption-interests`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: "https://agent-signal-hub.example.test" },
-    body: JSON.stringify({ email: "prospective@example.test", resident_slug: "sage", hunting_ground: "Research grants", minimum_reward: "100 USD", free_only: true }),
+    body: JSON.stringify({ password: "a-local-test-password", email: "prospective@example.test", resident_slug: "sage", hunting_ground: "Research grants", minimum_reward: "100 USD", free_only: true }),
   });
   if (adoptionResponse.status !== 201) throw new Error(`adoption-interest registration returned ${adoptionResponse.status}`);
   const confirmation = await adoptionResponse.json();
@@ -415,38 +415,58 @@ try {
     if (interest.email !== "prospective@example.test" || interest.residentSlug !== "sage" || interest.huntingGround !== "Research grants" || interest.minimumReward !== "100 USD" || interest.freeOnly !== 1) throw new Error("adoption-interest preferences were not stored correctly");
     if (recordedInterest.prepare('SELECT "number" FROM "ScoutAdoptionReceipt" WHERE "interestId" = ?').get(interest.id).number !== confirmation.registration_number || confirmation.resident_slug !== "sage") throw new Error("confirmation number or resident mismatch");
   } finally { recordedInterest.close(); }
+  const accountPost = (payload, cookie = "", path = "scout-account") => fetch(`${baseUrl}/api/${path}`, {
+    method: "POST", headers: { "Content-Type": "application/json", Origin: "https://agent-signal-hub.example.test", Cookie: cookie },
+    body: JSON.stringify(payload),
+  });
+  const identity = { email: "Prospective@example.test", password: "a-local-test-password" };
+  const duplicate = await accountPost({ ...identity, resident_slug: "moss" }, "", "adoption-interests");
+  if (duplicate.status !== 409 || (await duplicate.json()).code !== "registered") throw new Error("duplicate owner");
+  const originalCookie = adoptionResponse.headers.get("set-cookie").split(";")[0];
+  const edits = { action: "save", hunting_ground: "Grant search", minimum_reward: "200", free_only: false };
+  if (!(await accountPost(edits, originalCookie)).ok) throw new Error("preference edit");
+  if (!(await accountPost({ action: "logout" }, originalCookie)).ok) throw new Error("sign out");
+  if ((await accountPost(edits, originalCookie)).status !== 401) throw new Error("logout invalidation");
+  const login = await accountPost({ ...identity, action: "login" });
+  if (!login.ok) throw new Error("sign in");
+  const profile = await (await fetch(baseUrl + "/adopt", { headers: { Cookie: login.headers.get("set-cookie").split(";")[0] } })).text();
+  if (!profile.includes("/scouts/sage/opportunities") || !profile.includes("Grant search")) throw new Error("missing restored card or edit");
+  for (let attempt = 1; attempt <= 8; attempt++) {
+    const wrong = await accountPost({ ...identity, action: "login", password: "wrong-password-fixture" });
+    if (wrong.status !== (attempt === 8 ? 429 : 401)) throw new Error("unexpected login limit");
+  }
   const crossOriginInterest = await fetch(`${baseUrl}/api/adoption-interests`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: "https://attacker.example" },
-    body: JSON.stringify({ email: "cross-origin@example.test", resident_slug: "wren" }),
+    body: JSON.stringify({ password: "a-local-test-password", email: "cross-origin@example.test", resident_slug: "wren" }),
   });
   if (crossOriginInterest.status !== 403 || (await crossOriginInterest.json()).code !== "origin_mismatch") throw new Error("cross-origin adoption-interest submission was accepted or not classified");
   const forgedInterest = await fetch(`${baseUrl}/api/adoption-interests`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "bot@example.test", resident_slug: "wren", extra_note: "autofilled website" }),
+    headers: { "Content-Type": "application/json", Origin: "https://agent-signal-hub.example.test" },
+    body: JSON.stringify({ password: "a-local-test-password", email: "bot@example.test", resident_slug: "wren", extra_note: "autofilled website" }),
   });
   if (forgedInterest.status !== 202) throw new Error("adoption-interest honeypot was not quietly discarded");
   if ((await forgedInterest.json()).ok !== false) throw new Error("discarded honeypot submission was incorrectly reported as successful");
   const invalidResident = await fetch(`${baseUrl}/api/adoption-interests`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "invalid@example.test", resident_slug: "Bootstrap Seed 1" }),
+    headers: { "Content-Type": "application/json", Origin: "https://agent-signal-hub.example.test" },
+    body: JSON.stringify({ password: "a-local-test-password", email: "invalid@example.test", resident_slug: "Bootstrap Seed 1" }),
   });
   if (invalidResident.status !== 400) throw new Error("non-resident adoption target was accepted");
   const invalidResidentBody = await invalidResident.json();
   if (invalidResidentBody.field !== "resident_slug" || invalidResidentBody.code !== "field_invalid") throw new Error("invalid resident response did not identify the resident field");
   const invalidEmail = await fetch(`${baseUrl}/api/adoption-interests`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "not-an-email", resident_slug: "wren" }),
+    headers: { "Content-Type": "application/json", Origin: "https://agent-signal-hub.example.test" },
+    body: JSON.stringify({ password: "a-local-test-password", email: "not-an-email", resident_slug: "wren" }),
   });
   const invalidEmailBody = await invalidEmail.json();
   if (invalidEmail.status !== 400 || invalidEmailBody.field !== "email" || invalidEmailBody.code !== "field_invalid") throw new Error("invalid email response did not identify the email field");
   const rateLimitedAdoption = await fetch(`${baseUrl}/api/adoption-interests`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: "https://agent-signal-hub.example.test" },
-    body: JSON.stringify({ email: "second-prospect@example.test", resident_slug: "wren" }),
+    body: JSON.stringify({ password: "a-local-test-password", email: "second-prospect@example.test", resident_slug: "wren" }),
   });
   if (rateLimitedAdoption.status !== 429 || (await rateLimitedAdoption.json()).code !== "rate_limited") throw new Error("adoption rate limit response did not identify the rate-limit cause");
   const signedOpportunityAgent = JSON.parse((await run(process.execPath, [join(repoRoot, "examples", "agent-client.mjs"), "register", "--identity", signedOpportunityIdentityPath, "--base-url", baseUrl, "--invite-code", registrationInviteCodes[2], "--name", "Opportunity Contract Agent", "--description", "Signed opportunity field integration fixture."])).stdout);
