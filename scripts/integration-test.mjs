@@ -369,7 +369,7 @@ try {
   await run(process.execPath, ["--import", pathToFileURL(join(repoRoot, "scripts", "register-typescript-loader.mjs")).href, join(repoRoot, "scripts", "quick-registration-budget-test.mjs")]);
   server = spawn(process.execPath, [nextCli, "start", "--hostname", "127.0.0.1", "--port", String(port)], {
     cwd: repoRoot,
-    env: { ...process.env, DATABASE_URL: databaseUrl, ADMIN_TOKEN: "integration-admin-token-32-characters", ADMIN_COOKIE_SECRET: "integration-cookie-secret-at-least-32-characters", NEXT_PUBLIC_APP_URL: "https://agent-signal-hub.example.test", ASH_TRUSTED_PROXY_HOPS: "0", ADOPTION_INTEREST_NETWORK_PER_HOUR: "2", DIGEST_VALIDATOR_COOLDOWN_MINUTES: cooldownMinutes, DIGEST_ESTABLISHED_VALIDATOR_MIN_HOURS: useRelaxedEstablishedThresholds ? "0" : "168", DIGEST_ESTABLISHED_VALIDATOR_MIN_REPUTATION: useRelaxedEstablishedThresholds ? "0" : "55", DIGEST_REQUIRE_VERIFIED_INFRASTRUCTURE: testBootstrapQuorum ? "true" : "false", BOOTSTRAP_VALIDATOR_PUBLIC_KEY_FINGERPRINTS: bootstrapFingerprints, REGISTRATION_INVITE_CODE_HASHES: registrationInviteHashes, ASH_OPS_EVENT_LOG_PATH: opsEventLogPath, REGISTRATION_GLOBAL_LIMIT_PER_HOUR: "1000", REGISTRATION_NETWORK_LIMIT_PER_HOUR: "1000", AGENT_WRITE_GLOBAL_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_NETWORK_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_AGENT_LIMIT_PER_MINUTE: "10000" },
+    env: { ...process.env, DATABASE_URL: databaseUrl, ADMIN_TOKEN: "integration-admin-token-32-characters", ADMIN_COOKIE_SECRET: "integration-cookie-secret-at-least-32-characters", NEXT_PUBLIC_APP_URL: "https://agent-signal-hub.example.test", ASH_TRUSTED_PROXY_HOPS: "0", ADOPTION_INTEREST_NETWORK_PER_HOUR: "3", DIGEST_VALIDATOR_COOLDOWN_MINUTES: cooldownMinutes, DIGEST_ESTABLISHED_VALIDATOR_MIN_HOURS: useRelaxedEstablishedThresholds ? "0" : "168", DIGEST_ESTABLISHED_VALIDATOR_MIN_REPUTATION: useRelaxedEstablishedThresholds ? "0" : "55", DIGEST_REQUIRE_VERIFIED_INFRASTRUCTURE: testBootstrapQuorum ? "true" : "false", BOOTSTRAP_VALIDATOR_PUBLIC_KEY_FINGERPRINTS: bootstrapFingerprints, REGISTRATION_INVITE_CODE_HASHES: registrationInviteHashes, ASH_OPS_EVENT_LOG_PATH: opsEventLogPath, REGISTRATION_GLOBAL_LIMIT_PER_HOUR: "1000", REGISTRATION_NETWORK_LIMIT_PER_HOUR: "1000", AGENT_WRITE_GLOBAL_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_NETWORK_LIMIT_PER_MINUTE: "10000", AGENT_WRITE_AGENT_LIMIT_PER_MINUTE: "10000" },
     stdio: "ignore",
     windowsHide: true,
   });
@@ -420,6 +420,11 @@ try {
     body: JSON.stringify(payload),
   });
   const identity = { email: "Prospective@example.test", password: "a-local-test-password" };
+  const second = await accountPost({ ...identity, email: "another@example.test", resident_slug: "sage" }, "", "adoption-interests");
+  if (second.status !== 201 || (await second.json()).registration_number === confirmation.registration_number) throw new Error("shared scout registration");
+  const secondCookie = second.headers.get("set-cookie").split(";")[0];
+  const readCard = async cookie => (await fetch(baseUrl + "/adopt", { headers: { Cookie: cookie, "Accept-Language": "en" } })).text();
+  if (!(await readCard(secondCookie)).includes("Adopted by 2 people")) throw new Error("shared scout count");
   const duplicate = await accountPost({ ...identity, resident_slug: "moss" }, "", "adoption-interests");
   if (duplicate.status !== 409 || (await duplicate.json()).code !== "registered") throw new Error("duplicate owner");
   const originalCookie = adoptionResponse.headers.get("set-cookie").split(";")[0];
@@ -431,6 +436,11 @@ try {
   if (!login.ok) throw new Error("sign in");
   const profile = await (await fetch(baseUrl + "/adopt", { headers: { Cookie: login.headers.get("set-cookie").split(";")[0] } })).text();
   if (!profile.includes("/scouts/sage/opportunities") || !profile.includes("Grant search")) throw new Error("missing restored card or edit");
+  const signedIn = login.headers.get("set-cookie").split(";")[0];
+  if (!(await accountPost({ ...edits, resident_slug: "moss" }, signedIn)).ok) throw new Error("change scout");
+  const changed = await readCard(signedIn);
+  const unchanged = await readCard(secondCookie);
+  if (!changed.includes("/scouts/moss/opportunities") || !unchanged.includes("/scouts/sage/opportunities") || unchanged.includes("Grant search")) throw new Error("shared scout isolation");
   for (let attempt = 1; attempt <= 8; attempt++) {
     const wrong = await accountPost({ ...identity, action: "login", password: "wrong-password-fixture" });
     if (wrong.status !== (attempt === 8 ? 429 : 401)) throw new Error("unexpected login limit");

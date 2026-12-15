@@ -1,3 +1,4 @@
+import { isResidentSlug } from "@/lib/resident-directory";
 import { compare } from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -7,7 +8,7 @@ import { credentials, guard, newSession, preferences, reply, sessionWhere } from
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("login"), ...credentials }),
   z.object({ action: z.literal("logout") }),
-  z.object({ action: z.literal("save"), ...preferences }),
+  z.object({ action: z.literal("save"), ...preferences, resident_slug: z.string().refine(isResidentSlug).optional() }),
 ]);
 
 export async function POST(request: Request) {
@@ -32,9 +33,21 @@ export async function POST(request: Request) {
     await prisma.scoutOwner.updateMany({ where, data: { sessionHash: null, expiresAt: null } });
     return reply(200, { ok: true }, "");
   }
-  const saved = await prisma.scoutAdoptionInterest.updateMany({
-    where: { owner: { is: where } },
-    data: { huntingGround: input.hunting_ground || null, minimumReward: input.minimum_reward || null, freeOnly: input.free_only },
+  const saved = await prisma.$transaction(async tx => {
+    const owner = await tx.scoutOwner.findFirst({ where, select: { interestId: true } });
+    if (!owner) return false;
+    const residentSlug = input.resident_slug;
+    await tx.scoutAdoptionInterest.update({
+      where: { id: owner.interestId },
+      data: {
+        huntingGround: input.hunting_ground || null,
+        minimumReward: input.minimum_reward || null,
+        freeOnly: input.free_only,
+        residentSlug,
+        owner: residentSlug ? { update: { residentSlug } } : undefined,
+      },
+    });
+    return true;
   });
-  return saved.count ? reply(200, { ok: true }) : reply(401, { code: "expired" });
+  return saved ? reply(200, { ok: true }) : reply(401, { code: "expired" });
 }
