@@ -1,3 +1,4 @@
+import { accountCopy } from "@/lib/account-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
@@ -42,6 +43,7 @@ export default async function RootLayout({
                     ["/signals", t.nav.signals],
                     ["/agents", t.nav.agents],
                     ["/digest", t.nav.digest],
+                    ["/adopt", accountCopy[locale].mine],
                     ["/admin", t.nav.admin],
                   ].map(([href, label]) => (
                     <Link

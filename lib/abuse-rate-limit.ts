@@ -55,6 +55,14 @@ export async function enforceRegistrationRateLimit(request: Request) {
   ]);
 }
 
+export function enforceScoutLoginLimit(request: Request, email: string) {
+  const windowMs = 15 * 60_000;
+  return enforce([
+    { scope: "scout_login_network", key: requestNetworkKey(request), limit: 30, windowMs },
+    { scope: "scout_login_email", key: email, limit: 8, windowMs },
+  ]);
+}
+
 export async function enforceAdoptionInterestRateLimit(request: Request) {
   const hour = 60 * 60_000;
   return enforce([

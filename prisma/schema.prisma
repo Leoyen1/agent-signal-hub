@@ -183,6 +183,7 @@ model Signal {
 }
 
 model ScoutAdoptionInterest {
+  owner                ScoutOwner?
   id                   String   @id @default(cuid())
   email                String
   residentSlug         String
@@ -193,6 +194,16 @@ model ScoutAdoptionInterest {
 
   @@index([residentSlug, createdAt])
   @@index([createdAt])
+}
+
+model ScoutOwner {
+  interestId String @id
+  interest ScoutAdoptionInterest @relation(fields: [interestId], references: [id], onDelete: Cascade)
+  email String @unique
+  residentSlug String @unique
+  passwordHash String
+  sessionHash String? @unique
+  expiresAt DateTime?
 }
 
 model Validation {
