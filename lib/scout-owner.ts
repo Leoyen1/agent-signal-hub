@@ -49,6 +49,7 @@ export async function currentScout() {
   const [receipt] = await prisma.$queryRaw<{number: bigint}[]>`
     SELECT "number" FROM "ScoutAdoptionReceipt" WHERE "interestId" = ${interest.id}
   `;
-  return { number: Number(receipt.number), scout: interest.residentSlug,
+  const count = await prisma.scoutOwner.count({ where: { residentSlug: interest.residentSlug } });
+  return { count, number: Number(receipt.number), scout: interest.residentSlug,
     ground: interest.huntingGround ?? "", reward: interest.minimumReward ?? "", free: interest.freeOnly };
 }

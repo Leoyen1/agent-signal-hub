@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { scoutCopy } from "@/lib/scout-copy";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -14,14 +16,13 @@ import type { currentScout } from "@/lib/scout-owner";
 type Props = {
   owner: Awaited<ReturnType<typeof currentScout>>;
   initialResident?: ResidentSlug;
-  available: ResidentSlug[];
-  requestedTaken: boolean;
   origin: string;
   login: boolean;
   locale: Locale;
 };
 
-export function AdoptionInterestForm({ owner, initialResident, available, requestedTaken, origin, login, locale }: Props) {
+export function AdoptionInterestForm({ owner, initialResident, origin, login, locale }: Props) {
+  const router = useRouter();
   const t = getDictionary(locale);
   const a = accountCopy[locale];
   const [busy, setBusy] = useState(false);
@@ -29,7 +30,7 @@ export function AdoptionInterestForm({ owner, initialResident, available, reques
   const action = owner ? "save" : login ? "login" : "register";
   const title = owner ? a.mine : login ? a.login : t.adopt.title;
   const errors: Record<string, string> = {
-    password: a.hint, email: t.adopt.fieldEmailInvalid, registered: a.registered, taken: a.taken,
+    password: a.hint, email: t.adopt.fieldEmailInvalid, registered: a.registered,
     credentials: a.invalid, expired: a.expired, origin_mismatch: t.adopt.originRejected,
     origin_configuration: t.adopt.originConfiguration, resident_slug: t.adopt.fieldResidentInvalid,
     hunting_ground: t.adopt.fieldHuntingInvalid, minimum_reward: t.adopt.fieldRewardInvalid,
@@ -46,7 +47,10 @@ export function AdoptionInterestForm({ owner, initialResident, available, reques
       });
       const result = await response.json();
       if (response.ok && result.ok) {
-        if (mode === "save") setMessage(a.saved);
+        if (mode === "save") {
+          setMessage(a.saved);
+          router.refresh();
+        }
         else window.location.replace("/adopt");
       } else if (response.status === 429) setMessage(t.adopt.tooMany);
       else if (result.discarded) setMessage(t.adopt.honeypotRejected);
@@ -73,6 +77,7 @@ export function AdoptionInterestForm({ owner, initialResident, available, reques
         <h2 className="text-2xl font-semibold">{copy.confirmation}</h2>
         <p>{copy.registrantNumber.replace("{number}", confirmation.number.toLocaleString(locale))}</p>
         <p><strong>{scout?.name}</strong> · {({ ...t.scouts, ...scoutCopy[locale] })[`${confirmation.scout as ResidentSlug}Ground`]}</p>
+        <p>{a.count.replace("{count}", confirmation.count.toLocaleString(locale))}</p>
         <p>{copy.webInstructions}</p>
         <div className="flex flex-wrap gap-4">
           <Link href={"/scouts/" + confirmation.scout} className="underline">{copy.intelligence}</Link>
@@ -89,11 +94,10 @@ export function AdoptionInterestForm({ owner, initialResident, available, reques
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold">{title}</h1>
         {owner ? <button disabled={busy} onClick={() => void send("logout")} className="underline">{a.logout}</button>
-          : available.length > 0 && <a className="underline" href={login ? "/adopt" : "/adopt?mode=login"}>{login ? a.register : a.login}</a>}
+          : <a className="underline" href={login ? "/adopt" : "/adopt?mode=login"}>{login ? a.register : a.login}</a>}
       </div>
       {owner && receipt(owner)}
-      {!owner && !available.length && <p>{a.full}</p>}
-      {!owner && !login && requestedTaken && <p>{a.taken}</p>}
+      {action !== "login" && <p>{t.adopt.description}</p>}
       {action !== "login" && <p className="text-sm text-steel">{openCopy[locale].note}</p>}
       <form method="post" onSubmit={submit} className="space-y-5 rounded border bg-white p-5 shadow-line">
         {!owner && <>
@@ -105,11 +109,11 @@ export function AdoptionInterestForm({ owner, initialResident, available, reques
           </label>
           <p className="text-sm text-steel">{a.hint}</p>
         </>}
-        {action === "register" && (
+        {action !== "login" && (
       <div>
         <label htmlFor="interest-resident" className="mb-2 block text-sm font-semibold">{t.adopt.resident}</label>
-        <select id="interest-resident" name="resident_slug" defaultValue={initialResident} className="w-full rounded border border-ink/20 bg-white px-3 py-2.5 text-sm">
-          {residents.filter(r => available.includes(r.slug)).map((resident) => <option key={resident.slug} value={resident.slug}>{resident.name} — {({ ...t.scouts, ...scoutCopy[locale] })[`${resident.slug}Ground`]}</option>)}
+        <select id="interest-resident" name="resident_slug" defaultValue={owner?.scout ?? initialResident} className="w-full rounded border border-ink/20 bg-white px-3 py-2.5 text-sm">
+          {residents.map((resident) => <option key={resident.slug} value={resident.slug}>{resident.name} — {({ ...t.scouts, ...scoutCopy[locale] })[`${resident.slug}Ground`]}</option>)}
         </select>
       </div>
         )}

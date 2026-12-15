@@ -44,7 +44,6 @@ export async function POST(request: Request) {
     return reply(201, { ok: true, registration_number: number, resident_slug: residentSlug }, session.token);
   } catch (error) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
-    const existing = await prisma.scoutOwner.count({ where: { email } });
-    return reply(409, { code: existing ? "registered" : "taken" });
+    return reply(409, { code: "registered" });
   }
 }
