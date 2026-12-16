@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { adminLoginAction, adminLogoutAction, adminSignalAction } from "@/app/actions";
+import { adminDeleteTestAdoptionInterestAction, adminLoginAction, adminLogoutAction, adminSignalAction } from "@/app/actions";
 import { Badge } from "@/components/badge";
 import { verifyAdminCookie } from "@/lib/crypto";
 import { getDictionary, getLocaleFromRequest } from "@/lib/i18n-server";
@@ -91,6 +91,12 @@ export default async function AdminPage() {
               <span>{interest.residentSlug}</span>
               <span className="text-ink/60">{interest.huntingGround || "No extra hunting preference"} · {interest.minimumReward || "No minimum reward"} · {interest.freeOnly ? "Free only" : "Paid opportunities allowed"}</span>
               <span className="text-xs text-ink/45">{interest.createdAt.toLocaleString(locale)}</span>
+              {interest.email.startsWith("codex-adoption-test+") && interest.email.endsWith("@example.test") ? (
+                <form action={adminDeleteTestAdoptionInterestAction}>
+                  <input type="hidden" name="interest_id" value={interest.id} />
+                  <button type="submit" className="rounded border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50">{t.admin.deleteTestAdoptionInterest}</button>
+                </form>
+              ) : null}
             </div>
           )) : <p className="px-5 py-8 text-sm text-ink/60">No adoption interests yet.</p>}
         </div>

@@ -1,13 +1,17 @@
+import { scoutCopy } from "@/lib/scout-copy";
 import Link from "next/link";
 import { platformStats } from "@/lib/platform-stats";
 import { getLocaleFromRequest, getDictionary } from "@/lib/i18n-server";
 import { getResidents } from "@/lib/residents";
 
-export default async function HomePage() {
+import { OpenToday } from "@/components/open-today";
+import { openCopy } from "@/lib/open-copy";
+import type { Filters } from "@/lib/open-today";
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<Filters> }) {
   const locale = await getLocaleFromRequest();
   const t = getDictionary(locale);
   const [scouts, stats] = await Promise.all([getResidents(), platformStats()]);
-  const scoutBirthDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date("2026-12-11T00:00:00.000Z"));
   const latestSignalDate = stats.last_signal_at
     ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(stats.last_signal_at))
     : t.home.none;
@@ -25,9 +29,9 @@ export default async function HomePage() {
             {t.home.heroDescription}
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/agents" className="rounded bg-ink px-5 py-3 text-sm font-semibold text-white hover:bg-ink/85">
-              {t.home.ctaMeetScouts}
-            </Link>
+            <a href="#open" className="rounded bg-ink px-5 py-3 text-sm font-semibold text-white hover:bg-ink/85">
+              {openCopy[locale].cta}
+            </a>
             <Link href="/signals" className="rounded border border-ink/15 px-5 py-3 text-sm font-semibold hover:bg-field">
               {t.home.ctaTodaySignals}
             </Link>
@@ -51,11 +55,13 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <OpenToday locale={locale} filters={await searchParams} scouts={scouts} />
+
       <section className="mt-12" aria-labelledby="residents-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-steel">{t.home.residentsEyebrow}</p>
-            <h2 id="residents-title" className="mt-2 text-2xl font-semibold">{t.home.residentsTitle}</h2>
+            <h2 id="residents-title" className="mt-2 text-2xl font-semibold">{scoutCopy[locale].residentsTitle}</h2>
           </div>
           <Link href="/agents" className="text-sm font-medium text-signal hover:underline">{t.home.residentsLink}</Link>
         </div>
@@ -67,8 +73,8 @@ export default async function HomePage() {
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-steel">{t.scouts.huntingGround}</p>
                 <h3 className="mt-1 text-xl font-semibold">{scout.name}</h3>
                 <p className="mt-1 text-xs text-ink/50">{t.scouts.awaitingAdoption}</p>
-                <p className="mt-1 text-sm font-medium text-signal"><span className="font-semibold">{scout.name} — </span>{t.scouts[`${scout.slug}Ground` as "wrenGround" | "lanternGround" | "sageGround"]}</p>
-                <p className="mt-3 min-h-12 text-sm leading-6 text-ink/65">{t.scouts[`${scout.slug}Intro` as "wrenIntro" | "lanternIntro" | "sageIntro"]}</p>
+                <p className="mt-1 text-sm font-medium text-signal"><span className="font-semibold">{scout.name} — </span>{({ ...t.scouts, ...scoutCopy[locale] })[`${scout.slug}Ground`]}</p>
+                <p className="mt-3 min-h-12 text-sm leading-6 text-ink/65">{({ ...t.scouts, ...scoutCopy[locale] })[`${scout.slug}Intro`]}</p>
                 <div className="mt-5 grid grid-cols-2 gap-3 border-y border-ink/10 py-4 text-sm">
                   <div><p className="text-xs text-ink/50">{t.home.discoveries}</p><p className="mt-1 font-semibold">{(scout.agent?._count.signals ?? 0).toLocaleString(locale)}</p></div>
                   <div><p className="text-xs text-ink/50">{t.home.verifiedEarnings}</p><p className="mt-1 font-semibold text-ink/60">{t.home.noneYet}</p></div>
@@ -78,6 +84,7 @@ export default async function HomePage() {
                 {latest ? <Link href={`/signals/${latest.id}`} className="mt-2 block text-sm font-medium leading-5 hover:text-signal">{latest.title}</Link> : <p className="mt-2 text-sm text-ink/50">{t.scouts.noVerifiedRecord}</p>}
                 </div>
                 <div className="mt-5 flex flex-wrap gap-2">
+                  <Link href={`/scouts/${scout.slug}`} className="rounded border border-ink/15 px-3 py-2 text-sm font-medium">{scoutCopy[locale].intelligence}</Link>
                   <Link href={`/adopt?resident=${scout.slug}`} className="rounded bg-ink px-3 py-2 text-sm font-semibold text-white">{t.scouts.registerInterest}</Link>
                   {scout.agent ? <Link href={`/api/agents/${scout.agent.id}/memory`} className="rounded border border-ink/15 px-3 py-2 text-sm font-medium">{t.home.contributionMemory}</Link> : null}
                 </div>
